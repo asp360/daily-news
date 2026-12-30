@@ -253,7 +253,7 @@ QUOTE_PATH_MARKERS = (
     "/futures/quotes/",
 )
 
-# Topic sections in display order. Top Stories is filled separately.
+# Fine-grained scoring buckets. Display categories are mapped from these.
 TOPIC_ORDER = (
     "US Politics & Government",
     "World",
@@ -265,6 +265,27 @@ TOPIC_ORDER = (
     "Culture & Entertainment",
     "Other",
 )
+
+# The page shows only these five categories inside each day.
+DISPLAY_CATEGORIES = (
+    "Politics & Government",
+    "World",
+    "Business, Markets & Tech",
+    "Crime & Courts",
+    "Everything Else",
+)
+
+CATEGORY_MAP = {
+    "US Politics & Government": "Politics & Government",
+    "World": "World",
+    "Business, Markets & Economy": "Business, Markets & Tech",
+    "Tech & AI": "Business, Markets & Tech",
+    "Crime, Courts & Legal": "Crime & Courts",
+    "Health & Science": "Everything Else",
+    "Weather & Disasters": "Everything Else",
+    "Culture & Entertainment": "Everything Else",
+    "Other": "Everything Else",
+}
 
 # Each topic: domains (+3), path markers (+3), keywords (+2). Highest score wins.
 # Ties break by TOPIC_ORDER.

@@ -19,9 +19,11 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
+import xml.etree.ElementTree as ET
 from collections import defaultdict
-from dataclasses import dataclass, field
+from dataclasses import asdict, dataclass, field
 from datetime import datetime, timedelta, timezone
+from email.utils import parsedate_to_datetime
 from html.parser import HTMLParser
 from pathlib import Path
 from typing import Iterable
@@ -31,6 +33,8 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from filters import (  # noqa: E402
+    CATEGORY_MAP,
+    DISPLAY_CATEGORIES,
     QUOTE_HEADLINE_PATTERNS,
     QUOTE_PATH_MARKERS,
     SKIP_HEADLINE_PATTERNS,
@@ -44,7 +48,13 @@ from filters import (  # noqa: E402
 )
 
 CFP_URL = "https://citizenfreepress.com/"
+CFP_FEED = "https://citizenfreepress.com/feed/"
+CFP_WP_POSTS = "https://citizenfreepress.com/wp-json/wp/v2/posts"
 LIVE_SITE = "https://asp360.github.io/daily-news/"
+STATE_PATH = ROOT / "data" / "state.json"
+FIRST_RUN_HOURS = 24
+SEEN_KEEP_DAYS = 60
+EDITION_KEEP_DAYS = 30
 NY = ZoneInfo("America/New_York")
 USER_AGENT = (
     "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) "
@@ -129,9 +139,10 @@ class Story:
     normalized: str
     domain: str
     article_headline: str | None = None
-    topic: str = "Other"
+    topic: str = "Everything Else"
     cfp_index: int = 0
     is_quote: bool = False
+    published_at: str | None = None
 
 
 @dataclass
@@ -493,11 +504,11 @@ def classify_topic(story: Story) -> str:
         scores[topic] = score
     best = max(scores.values()) if scores else 0
     if best <= 0:
-        return "Other"
+        return CATEGORY_MAP["Other"]
     for topic in TOPIC_ORDER:
         if topic != "Other" and scores.get(topic, 0) == best:
-            return topic
-    return "Other"
+            return CATEGORY_MAP.get(topic, "Everything Else")
+    return CATEGORY_MAP["Other"]
 
 
 def http_get(url: str, timeout: float, max_bytes: int = 400_000) -> tuple[bytes, str]:
@@ -597,8 +608,6 @@ def fetch_article_headline(url: str, timeout: float) -> FetchResult:
         if headline.lower() in {"x", "twitter"}:
             headline = None
     return FetchResult(url=url, headline=headline)
-
-
 def fetch_headlines(
     stories: list[Story],
     timeout: float = 8.0,
@@ -629,7 +638,7 @@ def fetch_headlines(
             key = normalize_url(original)
             cache[key] = result.headline
             done += 1
-            if done % 50 == 0 or done == total:
+            if done % 25 == 0 or done == total:
                 print(f"  fetched headlines {done}/{total}", flush=True)
     return cache
 
@@ -644,8 +653,7 @@ def similar_headline(a: str, b: str) -> bool:
 
 
 def slugify(name: str) -> str:
-    s = name.lower()
-    s = s.replace("&", " and ")
+    s = name.lower().replace("&", " and ")
     s = re.sub(r"[^a-z0-9]+", "-", s).strip("-")
     return s or "section"
 
@@ -655,11 +663,191 @@ def format_et(dt: datetime) -> str:
 
 
 def format_et_time(dt: datetime) -> str:
-    stamp = dt.strftime("%-I:%M %p ET")
-    return stamp
+    return dt.strftime("%-I:%M %p ET")
 
 
-CSS = """
+def normalize_title(title: str) -> str:
+    text = htmlmod.unescape(title or "")
+    text = re.sub(r"\s+", " ", text).strip()
+    return text
+
+
+def parse_when(value: str | None) -> datetime | None:
+    if not value:
+        return None
+    try:
+        if value.endswith("Z"):
+            return datetime.fromisoformat(value.replace("Z", "+00:00"))
+        dt = datetime.fromisoformat(value)
+        if dt.tzinfo is None:
+            dt = dt.replace(tzinfo=timezone.utc)
+        return dt
+    except ValueError:
+        try:
+            return parsedate_to_datetime(value)
+        except Exception:
+            return None
+
+
+def fetch_cfp_timestamps(timeout: float = 30.0) -> dict[str, datetime]:
+    """Map normalized CFP headline -> publish time from RSS, then WP REST."""
+    stamps: dict[str, datetime] = {}
+    try:
+        data, _ = http_get(CFP_FEED, timeout=timeout, max_bytes=3_000_000)
+        root = ET.fromstring(data)
+        for item in root.findall("./channel/item"):
+            title = normalize_title(item.findtext("title") or "")
+            pub = item.findtext("pubDate")
+            when = parse_when(pub) if pub else None
+            if title and when:
+                stamps[title] = when
+        if stamps:
+            print(f"RSS timestamps: {len(stamps)}")
+            return stamps
+    except Exception as exc:  # noqa: BLE001
+        print(f"RSS timestamp fetch failed: {type(exc).__name__}")
+
+    # Fallback: WordPress REST API, newest pages first.
+    try:
+        page = 1
+        while page <= 12:
+            url = (
+                f"{CFP_WP_POSTS}?per_page=100&page={page}"
+                "&_fields=date_gmt,title"
+            )
+            data, _ = http_get(url, timeout=timeout, max_bytes=1_500_000)
+            posts = json.loads(data.decode("utf-8", errors="replace"))
+            if not isinstance(posts, list) or not posts:
+                break
+            for post in posts:
+                title = normalize_title((post.get("title") or {}).get("rendered") or "")
+                when = parse_when(post.get("date_gmt"))
+                if title and when:
+                    stamps[title] = when
+            if len(posts) < 100:
+                break
+            page += 1
+        print(f"WP REST timestamps: {len(stamps)}")
+    except Exception as exc:  # noqa: BLE001
+        print(f"WP REST timestamp fetch failed: {type(exc).__name__}")
+    return stamps
+
+
+def lookup_published_at(headline: str, stamps: dict[str, datetime]) -> datetime | None:
+    key = normalize_title(headline)
+    if key in stamps:
+        return stamps[key]
+    # RSS titles are occasionally truncated; allow a prefix match.
+    if len(key) >= 40:
+        for title, when in stamps.items():
+            if title.startswith(key[:40]) or key.startswith(title[:40]):
+                return when
+    return None
+
+
+def attach_timestamps(stories: list[Story], stamps: dict[str, datetime]) -> None:
+    for story in stories:
+        when = lookup_published_at(story.cfp_headline, stamps)
+        if when:
+            story.published_at = when.astimezone(timezone.utc).isoformat()
+
+
+def empty_state() -> dict:
+    return {
+        "last_published_date": None,
+        "last_published_at": None,
+        "seen": {},
+        "editions": [],
+    }
+
+
+def load_state(path: Path = STATE_PATH) -> dict:
+    if not path.exists():
+        return empty_state()
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except Exception:
+        return empty_state()
+    data.setdefault("seen", {})
+    data.setdefault("editions", [])
+    return data
+
+
+def save_state(state: dict, path: Path = STATE_PATH) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(state, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+
+
+def prune_state(state: dict, now: datetime) -> None:
+    cutoff_seen = (now - timedelta(days=SEEN_KEEP_DAYS)).astimezone(timezone.utc)
+    kept_seen = {}
+    for url, first_seen in (state.get("seen") or {}).items():
+        when = parse_when(first_seen)
+        if when is None or when >= cutoff_seen:
+            kept_seen[url] = first_seen
+    state["seen"] = kept_seen
+
+    cutoff_ed = (now.astimezone(NY) - timedelta(days=EDITION_KEEP_DAYS)).strftime("%Y-%m-%d")
+    editions = [ed for ed in state.get("editions") or [] if ed.get("date", "") >= cutoff_ed]
+    editions.sort(key=lambda ed: ed.get("date", ""), reverse=True)
+    state["editions"] = editions[:EDITION_KEEP_DAYS]
+
+
+def story_from_dict(raw: dict) -> Story:
+    return Story(
+        cfp_headline=raw.get("cfp_headline") or "",
+        url=raw.get("url") or "",
+        normalized=raw.get("normalized") or "",
+        domain=raw.get("domain") or "",
+        article_headline=raw.get("article_headline"),
+        topic=raw.get("topic") or "Everything Else",
+        cfp_index=int(raw.get("cfp_index") or 0),
+        is_quote=bool(raw.get("is_quote")),
+        published_at=raw.get("published_at"),
+    )
+
+
+def story_to_dict(story: Story) -> dict:
+    return {
+        "cfp_headline": story.cfp_headline,
+        "url": story.url,
+        "normalized": story.normalized,
+        "domain": story.domain,
+        "article_headline": story.article_headline,
+        "topic": story.topic,
+        "cfp_index": story.cfp_index,
+        "is_quote": story.is_quote,
+        "published_at": story.published_at,
+    }
+
+
+def select_new_stories(
+    stories: list[Story],
+    state: dict,
+    now: datetime,
+    stamps_available: bool,
+) -> tuple[list[Story], str]:
+    """Return today's new stories and a short reason string."""
+    seen = state.get("seen") or {}
+    editions = state.get("editions") or []
+    if not editions:
+        if stamps_available:
+            cutoff = now.astimezone(timezone.utc) - timedelta(hours=FIRST_RUN_HOURS)
+            picked = []
+            for story in stories:
+                when = parse_when(story.published_at)
+                if when and when >= cutoff:
+                    picked.append(story)
+            return picked, f"first run: CFP timestamps within last {FIRST_RUN_HOURS}h"
+        # No timestamps: take the top of the stack as a sensible first edition.
+        picked = stories[:80]
+        return picked, "first run: no timestamps, used top of CFP stack"
+
+    picked = [s for s in stories if s.normalized not in seen]
+    return picked, "later run: homepage links not seen before"
+
+
+CSS = r"""
 :root {
   color-scheme: light dark;
   --bg: #f6f3ee;
@@ -671,6 +859,8 @@ CSS = """
   --link-visited: #5a3d8a;
   --accent: #8a1c1c;
   --chip: #efe8de;
+  --ok: #1f7a3a;
+  --ok-bg: #e5f6ea;
 }
 @media (prefers-color-scheme: dark) {
   :root {
@@ -683,6 +873,8 @@ CSS = """
     --link-visited: #c4a7e7;
     --accent: #f0a0a0;
     --chip: #2a2a2a;
+    --ok: #7ddea0;
+    --ok-bg: #1b3324;
   }
 }
 * { box-sizing: border-box; }
@@ -690,102 +882,204 @@ html { -webkit-text-size-adjust: 100%; }
 body {
   margin: 0;
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
-  font-size: 1.125rem;
-  line-height: 1.45;
+  font-size: 1.05rem;
+  line-height: 1.5;
   background: var(--bg);
   color: var(--fg);
 }
 a { color: var(--link); }
 a:visited { color: var(--link-visited); }
-.wrap {
-  max-width: 42rem;
-  margin: 0 auto;
-  padding: 1rem 1rem 3rem;
-}
-header.site {
-  padding: 0.4rem 0 0.8rem;
-  border-bottom: 1px solid var(--line);
-  margin-bottom: 1rem;
-}
-h1 {
-  font-size: 1.7rem;
-  line-height: 1.2;
-  margin: 0 0 0.35rem;
-}
+.wrap { max-width: 54rem; margin: 0 auto; padding: 1.6rem 1.75rem 3.2rem; }
+header.site { padding: 0.2rem 0 1rem; border-bottom: 1px solid var(--line); margin-bottom: 1.15rem; }
+h1 { font-size: 2rem; line-height: 1.15; margin: 0 0 0.4rem; letter-spacing: -0.02em; }
 .meta { color: var(--muted); font-size: 0.95rem; margin: 0; }
-nav.toc {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.4rem;
-  margin: 0.9rem 0 1.2rem;
-}
-nav.toc a {
-  display: inline-block;
-  background: var(--chip);
-  color: var(--fg);
-  text-decoration: none;
-  border-radius: 999px;
-  padding: 0.35rem 0.7rem;
-  font-size: 0.92rem;
-}
-details.section {
+.toolbar { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center; margin-top: 0.7rem; }
+.toolbar label { font-size: 0.9rem; color: var(--muted); }
+section.day, details.archive-bin, details.cat {
   background: var(--card);
   border: 1px solid var(--line);
   border-radius: 12px;
   margin: 0 0 0.85rem;
-  padding: 0.2rem 0.85rem 0.55rem;
+  padding: 0.15rem 0.85rem 0.55rem;
 }
-details.section > summary {
+details.day-body > summary, details.archive-bin > summary, details.cat > summary {
   cursor: pointer;
   font-weight: 700;
-  font-size: 1.15rem;
   padding: 0.7rem 0;
   list-style: none;
 }
-details.section > summary::-webkit-details-marker { display: none; }
-details.section > summary::after {
-  content: "▾";
-  float: right;
-  color: var(--muted);
-  font-weight: 400;
-}
-details.section:not([open]) > summary::after { content: "▸"; }
-.story {
-  padding: 0.75rem 0;
-  border-top: 1px solid var(--line);
-}
+details.day-body > summary { font-size: 1.15rem; display: flex; justify-content: flex-start; gap: 0.45rem; align-items: baseline; }
+details.day-body > summary::after { float: none; margin-left: auto; }
+details.cat { margin: 0.45rem 0; background: transparent; }
+details.cat > summary { font-size: 1.02rem; }
+details > summary::-webkit-details-marker { display: none; }
+details > summary::after { content: "▾"; float: right; color: var(--muted); font-weight: 400; }
+details:not([open]) > summary::after { content: "▸"; }
+.story { padding: 0.85rem 0; border-top: 1px solid var(--line); }
 .story:first-of-type { border-top: 0; }
-.story h2 {
-  font-size: 1.18rem;
-  line-height: 1.3;
-  margin: 0 0 0.25rem;
-  font-weight: 700;
-}
+.story h2 { font-size: 1.22rem; line-height: 1.32; margin: 0 0 0.28rem; font-weight: 700; }
 .story h2 a { text-decoration: none; }
 .story h2 a:hover { text-decoration: underline; }
-.article-hed {
-  margin: 0.1rem 0 0.15rem;
-  color: var(--fg);
-  font-size: 0.98rem;
-  font-weight: 500;
+.article-hed { margin: 0.1rem 0 0.15rem; font-size: 0.98rem; font-weight: 500; }
+.source { margin: 0; color: var(--muted); font-size: 0.82rem; }
+.quotes { margin: 0.35rem 0 0.15rem; font-size: 0.92rem; color: var(--muted); }
+.quotes a { margin-right: 0.55rem; }
+.day-actions {
+  display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center;
+  margin: 0.15rem 0 0.35rem; padding-top: 0.15rem;
 }
-.source {
-  margin: 0;
-  color: var(--muted);
-  font-size: 0.82rem;
+.archive-btn, .unarchive-btn {
+  appearance: none; border: 1px solid var(--line); background: var(--chip);
+  color: var(--fg); border-radius: 999px; padding: 0.45rem 0.85rem;
+  font: inherit; font-size: 0.95rem; cursor: pointer;
 }
-.quotes {
-  margin: 0.4rem 0 0.2rem;
-  font-size: 0.95rem;
+.archive-btn[aria-pressed="true"] {
+  background: var(--ok-bg); color: var(--ok); border-color: var(--ok);
 }
-.quotes a { margin-right: 0.65rem; white-space: nowrap; }
-footer.site {
-  margin-top: 1.4rem;
-  color: var(--muted);
-  font-size: 0.88rem;
+.archive-btn .check {
+  display: inline-block; width: 0; overflow: hidden; opacity: 0;
+  transform: scale(0.6); transition: width .25s ease, opacity .25s ease, transform .25s ease;
 }
-footer.site a { color: inherit; }
+.archive-btn[aria-pressed="true"] .check {
+  width: 1.1em; opacity: 1; transform: scale(1);
+}
 .count { color: var(--muted); font-weight: 500; font-size: 0.95rem; }
+.toast {
+  position: fixed; left: 50%; bottom: 1.2rem; transform: translateX(-50%) translateY(160%);
+  background: var(--ok-bg); color: var(--ok); border: 1px solid var(--ok);
+  border-radius: 999px; padding: 0.65rem 1.1rem; font-weight: 700;
+  box-shadow: 0 8px 24px rgba(0,0,0,.12); z-index: 20;
+  transition: transform .35s ease; white-space: nowrap; max-width: calc(100vw - 1.5rem);
+  opacity: 0; pointer-events: none;
+}
+.toast.show { transform: translateX(-50%) translateY(0); opacity: 1; }
+section.day { background: var(--card); border: 1px solid var(--line); border-radius: 14px; margin: 0 0 1rem; padding: 0.2rem 1.05rem 0.85rem; }
+section.day details.day-body { background: transparent; border: 0; margin: 0; padding: 0; }
+.day.archived-flight, section.day.archived-flight { transition: transform .6s ease, opacity .6s ease, max-height .6s ease; }
+footer.site { margin-top: 1.4rem; color: var(--muted); font-size: 0.88rem; }
+footer.site a { color: inherit; }
+@media (max-width: 700px) {
+  body { font-size: 1.125rem; }
+  .wrap { padding: 1rem 1rem 3rem; }
+  h1 { font-size: 1.7rem; }
+  .story h2 { font-size: 1.18rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .toast, .day.archived-flight, .archive-btn .check { transition: none; }
+}
+""".strip()
+
+JS = r"""
+(function () {
+  const KEY = "aaron-daily-news-archive-v1";
+  const SOUND_KEY = "aaron-daily-news-sound-v1";
+  const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const toast = document.getElementById("toast");
+  const archiveBin = document.getElementById("archive-bin");
+  const archiveList = document.getElementById("archive-list");
+  const activeList = document.getElementById("day-list");
+  const soundToggle = document.getElementById("sound-toggle");
+
+  function load() {
+    try { return JSON.parse(localStorage.getItem(KEY) || "{}"); }
+    catch (e) { return {}; }
+  }
+  function save(state) { localStorage.setItem(KEY, JSON.stringify(state)); }
+  function soundOn() { return localStorage.getItem(SOUND_KEY) === "1"; }
+
+  function showToast(msg) {
+    toast.textContent = msg;
+    toast.classList.add("show");
+    clearTimeout(showToast._t);
+    showToast._t = setTimeout(() => toast.classList.remove("show"), 2200);
+  }
+
+  function refreshArchiveVisibility() {
+    const any = archiveList.querySelector(".day");
+    archiveBin.hidden = !any;
+    const n = archiveList.querySelectorAll(".day").length;
+    const label = archiveBin.querySelector("summary .count");
+    if (label) label.textContent = "(" + n + ")";
+  }
+
+  function placeDay(day, archived) {
+    const btn = day.querySelector(".archive-btn");
+    const unbtn = day.querySelector(".unarchive-btn");
+    const body = day.querySelector(".day-body");
+    if (archived) {
+      if (body) body.open = false;
+      archiveList.appendChild(day);
+      if (btn) btn.hidden = true;
+      if (unbtn) unbtn.hidden = false;
+    } else {
+      const days = Array.from(activeList.querySelectorAll(".day"));
+      const date = day.dataset.date;
+      const before = days.find(d => d.dataset.date < date);
+      if (before) activeList.insertBefore(day, before);
+      else activeList.appendChild(day);
+      if (btn) { btn.hidden = false; btn.setAttribute("aria-pressed", "false"); btn.innerHTML = "Done reading, archive this day"; }
+      if (unbtn) unbtn.hidden = true;
+    }
+    refreshArchiveVisibility();
+  }
+
+  function archiveDay(day) {
+    const state = load();
+    state.archived = state.archived || {};
+    state.archived[day.dataset.date] = Date.now();
+    save(state);
+    const btn = day.querySelector(".archive-btn");
+    if (btn) {
+      btn.setAttribute("aria-pressed", "true");
+      btn.innerHTML = 'Archived <span class="check">✓</span>';
+    }
+    showToast("Day cleared");
+    const body = day.querySelector(".day-body");
+    const finish = () => placeDay(day, true);
+    if (reduce) { finish(); return; }
+    setTimeout(() => {
+      if (body) body.open = false;
+      day.classList.add("archived-flight");
+      day.style.transform = "translateY(18px)";
+      day.style.opacity = "0";
+      setTimeout(() => {
+        day.style.transform = "";
+        day.style.opacity = "";
+        day.classList.remove("archived-flight");
+        finish();
+      }, 560);
+    }, 420);
+  }
+
+  function unarchiveDay(day) {
+    const state = load();
+    state.archived = state.archived || {};
+    delete state.archived[day.dataset.date];
+    save(state);
+    placeDay(day, false);
+    const body = day.querySelector(".day-body");
+    if (body) body.open = true;
+    showToast("Day restored");
+  }
+
+  const state = load();
+  state.archived = state.archived || {};
+  document.querySelectorAll(".day").forEach(day => {
+    if (state.archived[day.dataset.date]) placeDay(day, true);
+    const btn = day.querySelector(".archive-btn");
+    const unbtn = day.querySelector(".unarchive-btn");
+    if (btn) btn.addEventListener("click", (ev) => { ev.preventDefault(); archiveDay(day); });
+    if (unbtn) unbtn.addEventListener("click", (ev) => { ev.preventDefault(); unarchiveDay(day); });
+  });
+  refreshArchiveVisibility();
+
+  if (soundToggle) {
+    soundToggle.checked = soundOn();
+    soundToggle.addEventListener("change", () => {
+      localStorage.setItem(SOUND_KEY, soundToggle.checked ? "1" : "0");
+    });
+  }
+})();
 """.strip()
 
 
@@ -805,77 +1099,89 @@ def render_story(story: Story) -> str:
     )
 
 
-def render_page(
-    *,
-    title: str,
-    date_label: str,
-    updated_label: str,
-    sections: list[tuple[str, list[Story]]],
-    quotes: list[Story],
-    archive_dates: list[str],
-    page_date: str,
-    is_archive: bool = False,
-) -> str:
-    toc = []
-    body_sections = []
-    for name, stories in sections:
-        if not stories and not (name == "Business, Markets & Economy" and quotes):
+def render_quotes(quotes: list[Story]) -> str:
+    if not quotes:
+        return ""
+    links = []
+    seen = set()
+    labels = set()
+    for q in quotes:
+        label = re.sub(r"\W+", " ", q.cfp_headline.lower()).strip()
+        if q.normalized in seen or label in labels:
             continue
-        sid = slugify(name)
-        count = len(stories)
-        toc.append(f'<a href="#{sid}">{htmlmod.escape(name)}</a>')
-        items = "\n".join(render_story(s) for s in stories)
-        quote_html = ""
-        if name == "Business, Markets & Economy" and quotes:
-            links = []
-            seen = set()
-            for q in quotes:
-                if q.normalized in seen:
-                    continue
-                seen.add(q.normalized)
-                label = q.cfp_headline.rstrip(".")
-                links.append(
-                    f'<a href="{htmlmod.escape(q.url, quote=True)}" target="_blank" '
-                    f'rel="noopener noreferrer">{htmlmod.escape(label)}</a>'
-                )
-            quote_html = (
-                '<p class="quotes"><strong>Markets quick links:</strong> '
-                + " ".join(links)
-                + "</p>"
-            )
-        opened = " open"
-        body_sections.append(
-            f'<details class="section" id="{sid}"{opened}>'
-            f"<summary>{htmlmod.escape(name)} "
-            f'<span class="count">({count})</span></summary>'
-            f"{items}{quote_html}</details>"
+        seen.add(q.normalized)
+        labels.add(label)
+        links.append(
+            f'<a href="{htmlmod.escape(q.url, quote=True)}" target="_blank" '
+            f'rel="noopener noreferrer">{htmlmod.escape(q.cfp_headline.rstrip("."))}</a>'
         )
+    if not links:
+        return ""
+    return '<p class="quotes"><strong>Markets:</strong> ' + " ".join(links) + "</p>"
 
-    archive_html = ""
-    if archive_dates:
-        links = " · ".join(
-            f'<a href="{"../" if is_archive else ""}archive/{d}.html">{d}</a>'
-            if d != page_date
-            else d
-            for d in archive_dates
+
+def render_day(edition: dict, *, open_day: bool) -> str:
+    date = edition["date"]
+    stories = [story_from_dict(s) for s in edition.get("stories") or []]
+    quotes = [story_from_dict(s) for s in edition.get("quotes") or []]
+    news = [s for s in stories if not s.is_quote]
+    grouped: dict[str, list[Story]] = {cat: [] for cat in DISPLAY_CATEGORIES}
+    for story in news:
+        grouped.setdefault(story.topic if story.topic in grouped else "Everything Else", []).append(story)
+    cats = []
+    for cat in DISPLAY_CATEGORIES:
+        items = grouped.get(cat) or []
+        extra = render_quotes(quotes) if cat == "Business, Markets & Tech" else ""
+        if not items and not extra:
+            continue
+        cats.append(
+            f'<details class="cat" open>'
+            f'<summary>{htmlmod.escape(cat)} <span class="count">({len(items)})</span></summary>'
+            + "\n".join(render_story(s) for s in items)
+            + extra
+            + "</details>"
         )
-        home = '<a href="../index.html">Today</a> · ' if is_archive else ""
-        archive_html = f"<p>Archive: {home}{links}</p>"
-    elif is_archive:
-        archive_html = '<p><a href="../index.html">Today</a></p>'
+    try:
+        label = datetime.strptime(date, "%Y-%m-%d").strftime("%A, %B %-d, %Y")
+    except ValueError:
+        label = date
+    opened = " open" if open_day else ""
+    count = len(news)
+    return (
+        f'<section class="day" data-date="{htmlmod.escape(date)}" id="day-{htmlmod.escape(date)}">'
+        f'<details class="day-body"{opened}>'
+        f'<summary><span>{htmlmod.escape(label)}</span> <span class="count">({count})</span></summary>'
+        f'<div class="day-actions">'
+        f'<button type="button" class="archive-btn" aria-pressed="false">Done reading, archive this day</button>'
+        f"</div>"
+        + "".join(cats)
+        + "</details>"
+        f'<div class="day-actions archive-only">'
+        f'<button type="button" class="unarchive-btn" hidden>Unarchive this day</button>'
+        f"</div>"
+        "</section>"
+    )
 
+
+def render_page(editions: list[dict], now: datetime) -> str:
+    editions = sorted(editions, key=lambda ed: ed.get("date", ""), reverse=True)
+    today = now.astimezone(NY).strftime("%Y-%m-%d")
+    days_html = []
+    for i, edition in enumerate(editions):
+        days_html.append(render_day(edition, open_day=(edition.get("date") == today or i == 0)))
     source_note = (
+        'New Citizen Free Press stories for each day. '
         'Headlines collected from <a href="https://citizenfreepress.com/" '
         'target="_blank" rel="noopener noreferrer">Citizen Free Press</a>. '
-        "Sports, duplicates, and ticker links are filtered for this personal reader."
+        "Archive checkmarks are stored on this device only."
     )
     return f"""<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="news-date" content="{htmlmod.escape(page_date)}">
-  <title>{htmlmod.escape(title)}</title>
+  <meta name="news-date" content="{htmlmod.escape(today)}">
+  <title>Aaron’s Daily News · {htmlmod.escape(today)}</title>
   <style>
 {CSS}
   </style>
@@ -884,134 +1190,62 @@ def render_page(
   <div class="wrap">
     <header class="site">
       <h1>Aaron’s Daily News</h1>
-      <p class="meta">{htmlmod.escape(date_label)}</p>
-      <p class="meta">Last updated {htmlmod.escape(updated_label)}</p>
+      <p class="meta">{htmlmod.escape(format_et(now))}</p>
+      <p class="meta">Last updated {htmlmod.escape(format_et_time(now))}</p>
+      <div class="toolbar">
+        <label><input type="checkbox" id="sound-toggle"> Gentle sound</label>
+      </div>
     </header>
-    <nav class="toc">{"".join(toc)}</nav>
-    {"".join(body_sections)}
+    <div id="day-list">
+      {"".join(days_html) if days_html else "<p>No new stories in this edition yet.</p>"}
+    </div>
+    <details class="archive-bin" id="archive-bin" hidden>
+      <summary>Archive <span class="count">(0)</span></summary>
+      <div id="archive-list"></div>
+    </details>
     <footer class="site">
-      {archive_html}
       <p>{source_note}</p>
     </footer>
   </div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script>
+{JS}
+  </script>
 </body>
 </html>
 """
-
-
-def write_archive_index(archive_dir: Path, dates: list[str]) -> None:
-    items = "\n".join(
-        f'<li><a href="{d}.html">{d}</a></li>' for d in dates
-    )
-    html = f"""<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Archive · Aaron’s Daily News</title>
-  <style>{CSS}</style>
-</head>
-<body>
-  <div class="wrap">
-    <header class="site">
-      <h1>Archive</h1>
-      <p class="meta"><a href="../index.html">Back to today</a></p>
-    </header>
-    <ul>
-      {items or "<li>No archived days yet.</li>"}
-    </ul>
-  </div>
-</body>
-</html>
-"""
-    (archive_dir / "index.html").write_text(html, encoding="utf-8")
-    (archive_dir / "manifest.json").write_text(
-        json.dumps({"dates": dates}, indent=2) + "\n", encoding="utf-8"
-    )
-
-
-def try_download(url: str, dest: Path, timeout: float = 15.0) -> bool:
-    try:
-        data, _ = http_get(url, timeout=timeout, max_bytes=3_000_000)
-    except Exception:
-        return False
-    dest.parent.mkdir(parents=True, exist_ok=True)
-    dest.write_bytes(data)
-    return True
-
-
-def restore_previous_site(prev_dir: Path, live_base: str) -> None:
-    prev_dir.mkdir(parents=True, exist_ok=True)
-    try_download(live_base.rstrip("/") + "/", prev_dir / "index.html")
-    manifest_path = prev_dir / "archive" / "manifest.json"
-    if try_download(live_base.rstrip("/") + "/archive/manifest.json", manifest_path):
-        try:
-            dates = json.loads(manifest_path.read_text(encoding="utf-8")).get("dates", [])
-        except Exception:
-            dates = []
-        for d in dates:
-            try_download(
-                live_base.rstrip("/") + f"/archive/{d}.html",
-                prev_dir / "archive" / f"{d}.html",
-            )
-
-
-def extract_news_date(index_html: str) -> str | None:
-    m = re.search(r'<meta name="news-date" content="(\d{4}-\d{2}-\d{2})"', index_html)
-    return m.group(1) if m else None
-
-
-def organize(
-    stories: list[Story], top_n: int = 15
-) -> tuple[list[tuple[str, list[Story]]], list[Story]]:
-    quotes = []
-    seen_quote_labels = set()
-    for s in stories:
-        if not s.is_quote:
-            continue
-        label = re.sub(r"\W+", " ", s.cfp_headline.lower()).strip()
-        if label in seen_quote_labels:
-            continue
-        seen_quote_labels.add(label)
-        quotes.append(s)
-    news = [s for s in stories if not s.is_quote]
-    news.sort(key=lambda s: s.cfp_index)
-    top = news[:top_n]
-    top_keys = {s.normalized for s in top}
-    rest = [s for s in news if s.normalized not in top_keys]
-    grouped: dict[str, list[Story]] = {topic: [] for topic in TOPIC_ORDER}
-    for story in rest:
-        grouped.setdefault(story.topic, []).append(story)
-    sections: list[tuple[str, list[Story]]] = [("Top Stories", top)]
-    for topic in TOPIC_ORDER:
-        sections.append((topic, grouped.get(topic, [])))
-    return sections, quotes
 
 
 def build_site(
     out_dir: Path,
     *,
     homepage_html: str | None = None,
+    stamps: dict[str, datetime] | None = None,
     skip_fetch: bool = False,
     fetch_timeout: float = 8.0,
     workers: int = 8,
-    prev_dir: Path | None = None,
-    live_base: str = LIVE_SITE,
-    restore_live: bool = False,
-    archive_keep: int = 14,
-    top_n: int = 15,
+    state_path: Path = STATE_PATH,
+    replace_today: bool = True,
 ) -> dict:
     now = datetime.now(NY)
     page_date = now.strftime("%Y-%m-%d")
     print(f"Building for {page_date} ({format_et_time(now)})")
+
+    state = load_state(state_path)
+    prune_state(state, now)
 
     if homepage_html is None:
         print(f"Fetching {CFP_URL}")
         homepage_html = fetch_cfp_homepage()
     print(f"Homepage bytes: {len(homepage_html)}")
 
+    if stamps is None:
+        stamps = fetch_cfp_timestamps()
+    stamps_available = bool(stamps)
+
     extracted = extract_stories(homepage_html)
     print(f"Extracted story links: {len(extracted)}")
+    attach_timestamps(extracted, stamps)
 
     sports_dropped = [s for s in extracted if is_sports(s.cfp_headline, s.url)]
     kept = [s for s in extracted if not is_sports(s.cfp_headline, s.url)]
@@ -1020,73 +1254,88 @@ def build_site(
     deduped = dedupe_stories(kept)
     print(f"After dedupe: {len(deduped)} (removed {len(kept) - len(deduped)})")
 
-    if skip_fetch:
-        cache: dict[str, str | None] = {}
+    existing_today = next((ed for ed in state["editions"] if ed.get("date") == page_date), None)
+    state_for_select = {
+        "seen": dict(state.get("seen") or {}),
+        "editions": [ed for ed in state.get("editions") or [] if ed.get("date") != page_date],
+    }
+    if existing_today and replace_today:
+        # Rebuilding today should keep today's stories eligible.
+        for raw in (existing_today.get("stories") or []) + (existing_today.get("quotes") or []):
+            state_for_select["seen"].pop(raw.get("normalized") or "", None)
+    new_stories, reason = select_new_stories(deduped, state_for_select, now, stamps_available)
+    print(f"New stories: {len(new_stories)} ({reason})")
+
+    if existing_today and not replace_today:
+        print("Today's edition already exists; leaving it unchanged.")
+        new_stories = [story_from_dict(s) for s in existing_today.get("stories") or []]
+        quotes = [story_from_dict(s) for s in existing_today.get("quotes") or []]
+        news = [s for s in new_stories if not s.is_quote]
     else:
-        print("Fetching article headlines…")
-        cache = fetch_headlines(deduped, timeout=fetch_timeout, workers=workers)
+        if skip_fetch:
+            cache: dict[str, str | None] = {}
+        else:
+            print("Fetching article headlines…")
+            cache = fetch_headlines(new_stories, timeout=fetch_timeout, workers=workers)
+        for story in new_stories:
+            story.article_headline = cache.get(story.normalized)
+            story.topic = classify_topic(story)
+        quotes = [s for s in new_stories if s.is_quote]
+        news = [s for s in new_stories if not s.is_quote]
+        news.sort(key=lambda s: s.cfp_index)
 
+        edition = {
+            "date": page_date,
+            "generated_at": now.isoformat(),
+            "stories": [story_to_dict(s) for s in news],
+            "quotes": [story_to_dict(s) for s in quotes],
+        }
+        state["editions"] = [ed for ed in state["editions"] if ed.get("date") != page_date]
+        state["editions"].append(edition)
+        state["last_published_date"] = page_date
+        state["last_published_at"] = now.isoformat()
+
+    # Seed / update seen-store with every current homepage URL so old backlog
+    # cannot flood a later edition.
+    seen_at = now.astimezone(timezone.utc).isoformat()
     for story in deduped:
-        story.article_headline = cache.get(story.normalized)
-        story.topic = classify_topic(story)
+        state["seen"].setdefault(story.normalized, story.published_at or seen_at)
 
-    sections, quotes = organize(deduped, top_n=top_n)
+    prune_state(state, now)
+    save_state(state, state_path)
 
-    if restore_live and prev_dir is not None:
-        print(f"Restoring previous site from {live_base}")
-        restore_previous_site(prev_dir, live_base)
-
-    archive_dates: list[str] = []
     out_dir.mkdir(parents=True, exist_ok=True)
-    archive_dir = out_dir / "archive"
-    archive_dir.mkdir(parents=True, exist_ok=True)
-
-    if prev_dir and (prev_dir / "index.html").exists():
-        prev_html = (prev_dir / "index.html").read_text(encoding="utf-8", errors="replace")
-        prev_date = extract_news_date(prev_html)
-        prev_archive = prev_dir / "archive"
-        if prev_archive.exists():
-            for p in prev_archive.glob("????-??-??.html"):
-                target = archive_dir / p.name
-                if not target.exists():
-                    target.write_text(p.read_text(encoding="utf-8", errors="replace"), encoding="utf-8")
-                archive_dates.append(p.stem)
-        if prev_date and prev_date != page_date:
-            (archive_dir / f"{prev_date}.html").write_text(prev_html, encoding="utf-8")
-            archive_dates.append(prev_date)
-
-    archive_dates = sorted(set(archive_dates), reverse=True)
-    # Keep a short rolling archive so the repo/site stays small.
-    for old in archive_dates[archive_keep:]:
-        old_path = archive_dir / f"{old}.html"
-        if old_path.exists():
-            old_path.unlink()
-    archive_dates = archive_dates[:archive_keep]
-    # Include today in the archive nav list for convenience.
-    nav_dates = [page_date] + [d for d in archive_dates if d != page_date]
-
-    html = render_page(
-        title=f"Aaron’s Daily News · {page_date}",
-        date_label=format_et(now),
-        updated_label=format_et_time(now),
-        sections=sections,
-        quotes=quotes,
-        archive_dates=nav_dates if archive_dates else [],
-        page_date=page_date,
-    )
+    html = render_page(state["editions"], now)
     (out_dir / "index.html").write_text(html, encoding="utf-8")
     (out_dir / ".nojekyll").write_text("", encoding="utf-8")
-    write_archive_index(archive_dir, archive_dates)
+    (out_dir / "state.json").write_text(
+        json.dumps(
+            {
+                "last_published_date": state.get("last_published_date"),
+                "edition_dates": [ed.get("date") for ed in state.get("editions") or []],
+            },
+            indent=2,
+        )
+        + "\n",
+        encoding="utf-8",
+    )
 
+    today_ed = next(ed for ed in state["editions"] if ed.get("date") == page_date)
+    cats = defaultdict(int)
+    for raw in today_ed.get("stories") or []:
+        cats[raw.get("topic") or "Everything Else"] += 1
     stats = {
         "extracted": len(extracted),
         "sports_removed": len(sports_dropped),
         "after_dedupe": len(deduped),
-        "quotes": len(quotes),
-        "headlines_found": sum(1 for s in deduped if s.article_headline),
-        "sections": {name: len(items) for name, items in sections if items},
-        "sports_examples": [s.cfp_headline for s in sports_dropped[:12]],
+        "new_stories": len(today_ed.get("stories") or []),
+        "quotes": len(today_ed.get("quotes") or []),
+        "headlines_found": sum(1 for s in today_ed.get("stories") or [] if s.get("article_headline")),
+        "categories": dict(cats),
+        "selection": reason,
         "page_date": page_date,
+        "editions": [ed.get("date") for ed in state["editions"]],
+        "sports_examples": [s.cfp_headline for s in sports_dropped[:8]],
     }
     (out_dir / "build-stats.json").write_text(json.dumps(stats, indent=2) + "\n", encoding="utf-8")
     print(json.dumps(stats, indent=2))
@@ -1100,11 +1349,8 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     p.add_argument("--skip-fetch", action="store_true", help="Skip article headline fetches")
     p.add_argument("--timeout", type=float, default=8.0)
     p.add_argument("--workers", type=int, default=8)
-    p.add_argument("--prev-site", help="Directory with a previous generated site")
-    p.add_argument("--restore-live", action="store_true", help="Download previous GitHub Pages site")
-    p.add_argument("--live-base", default=LIVE_SITE)
-    p.add_argument("--top", type=int, default=15)
-    p.add_argument("--archive-keep", type=int, default=14)
+    p.add_argument("--state", default=str(STATE_PATH))
+    p.add_argument("--no-replace-today", action="store_true")
     return p.parse_args(argv)
 
 
@@ -1113,20 +1359,14 @@ def main(argv: list[str] | None = None) -> int:
     homepage = None
     if args.homepage_file:
         homepage = Path(args.homepage_file).read_text(encoding="utf-8", errors="replace")
-    prev = Path(args.prev_site) if args.prev_site else None
-    if args.restore_live and prev is None:
-        prev = Path("/tmp/prev-daily-news")
     build_site(
         Path(args.out),
         homepage_html=homepage,
         skip_fetch=args.skip_fetch,
         fetch_timeout=args.timeout,
         workers=args.workers,
-        prev_dir=prev,
-        live_base=args.live_base,
-        restore_live=args.restore_live,
-        archive_keep=args.archive_keep,
-        top_n=args.top,
+        state_path=Path(args.state),
+        replace_today=not args.no_replace_today,
     )
     return 0
 

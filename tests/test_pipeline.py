@@ -5,7 +5,9 @@ from __future__ import annotations
 
 import sys
 import unittest
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
@@ -19,8 +21,10 @@ from build_news import (  # noqa: E402
     is_skippable,
     is_sports,
     normalize_url,
+    select_new_stories,
 )
-from filters import TOPIC_ORDER  # noqa: E402
+from filters import DISPLAY_CATEGORIES  # noqa: E402
+from should_publish import decide  # noqa: E402
 
 
 SAMPLE_HTML = """
@@ -93,21 +97,14 @@ class PipelineTests(unittest.TestCase):
     def test_skip_internal(self):
         self.assertTrue(is_skippable("CFP ANNUAL FUND DRIVE IS HERE", "https://citizenfreepress.com/breaking/cfp-annual-fund-drive-is-here/"))
 
-    def test_classifier_topics(self):
-        cuba = Story("Trump updates Cuba situation.", "https://www.cnbc.com/cuba", "https://cnbc.com/cuba", "cnbc.com")
-        # World keywords should beat generic CNBC business domain when Cuba is present? 
-        # Domain cnbc gives Business +3; Cuba keyword gives World +2. Domain wins.
-        # That's acceptable: markets outlet covering Cuba can land in Business.
-        topic = classify_topic(cuba)
-        self.assertIn(topic, TOPIC_ORDER)
-
+    def test_classifier_display_categories(self):
         tech = Story(
             "Claude AI creator stopped reading new code changes.",
             "https://thenextweb.com/news/claude-code",
             "https://thenextweb.com/news/claude-code",
             "thenextweb.com",
         )
-        self.assertEqual(classify_topic(tech), "Tech & AI")
+        self.assertEqual(classify_topic(tech), "Business, Markets & Tech")
 
         weather = Story(
             "Possible 12 feet of snow in Sierra Nevada.",
@@ -115,7 +112,7 @@ class PipelineTests(unittest.TestCase):
             "https://weather.com/forecast",
             "weather.com",
         )
-        self.assertEqual(classify_topic(weather), "Weather & Disasters")
+        self.assertEqual(classify_topic(weather), "Everything Else")
 
         politics = Story(
             "Ro Khanna announces South Carolina prayer breakfast.",
@@ -123,7 +120,50 @@ class PipelineTests(unittest.TestCase):
             "https://abcnews.com/Politics/rep-ro-khanna/story?id=1",
             "abcnews.com",
         )
-        self.assertEqual(classify_topic(politics), "US Politics & Government")
+        self.assertEqual(classify_topic(politics), "Politics & Government")
+        self.assertEqual(len(DISPLAY_CATEGORIES), 5)
+
+    def test_first_run_uses_recent_timestamps(self):
+        now = datetime(2026, 12, 30, 12, 0, tzinfo=timezone.utc)
+        recent = Story("New", "https://example.com/a", "https://example.com/a", "example.com")
+        recent.published_at = (now - timedelta(hours=3)).isoformat()
+        old = Story("Old", "https://example.com/b", "https://example.com/b", "example.com")
+        old.published_at = (now - timedelta(hours=40)).isoformat()
+        picked, reason = select_new_stories([recent, old], {"seen": {}, "editions": []}, now, True)
+        self.assertEqual([s.normalized for s in picked], ["https://example.com/a"])
+        self.assertIn("first run", reason)
+
+    def test_later_run_uses_seen_store(self):
+        now = datetime(2026, 12, 31, 12, 0, tzinfo=timezone.utc)
+        old = Story("Old", "https://example.com/a", "https://example.com/a", "example.com")
+        new = Story("New", "https://example.com/c", "https://example.com/c", "example.com")
+        state = {"seen": {"https://example.com/a": now.isoformat()}, "editions": [{"date": "2026-12-30"}]}
+        picked, reason = select_new_stories([old, new], state, now, True)
+        self.assertEqual([s.normalized for s in picked], ["https://example.com/c"])
+        self.assertIn("later run", reason)
+
+
+class ScheduleTests(unittest.TestCase):
+    def test_delayed_run_still_publishes_once(self):
+        ny = ZoneInfo("America/New_York")
+        delayed = datetime(2026, 12, 30, 11, 40, tzinfo=ny)
+        ok, _ = decide(event_name="schedule", now=delayed, last_published_date="2026-12-29")
+        self.assertTrue(ok)
+        again, reason = decide(event_name="schedule", now=delayed, last_published_date="2026-12-30")
+        self.assertFalse(again)
+        self.assertIn("already published", reason)
+
+    def test_before_5am_skips(self):
+        ny = ZoneInfo("America/New_York")
+        early = datetime(2026, 12, 30, 4, 10, tzinfo=ny)
+        ok, _ = decide(event_name="schedule", now=early, last_published_date="2026-12-29")
+        self.assertFalse(ok)
+
+    def test_manual_always_publishes(self):
+        ny = ZoneInfo("America/New_York")
+        early = datetime(2026, 12, 30, 4, 10, tzinfo=ny)
+        ok, _ = decide(event_name="workflow_dispatch", now=early, last_published_date="2026-12-30")
+        self.assertTrue(ok)
 
 
 if __name__ == "__main__":
