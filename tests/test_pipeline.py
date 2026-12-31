@@ -142,6 +142,51 @@ class PipelineTests(unittest.TestCase):
         self.assertEqual(classify_topic(world), "World News")
         self.assertEqual(len(DISPLAY_CATEGORIES), 5)
 
+    def test_classifier_review_examples(self):
+        cases = [
+            ("London is phone snatching capitol of the world.", "World News"),
+            ("Man parachutes off Leaning Tower of Pisa.", "Culture & Offbeat"),
+            ("Is this city the new Dubai.", "World News"),
+            ("Check out the IRGC dude screaming, cry harder.", "World News"),
+            ("Tom Homan lays down the law.", "U.S. News"),
+            ("El Sayed does not get what he wants — Fetterman does.", "U.S. News"),
+            ("Watch Live | Natalie Winters hosts war room.", "U.S. News"),
+            ("Sparks fly on CNN — ‘Obama dropped 26,000 bombs on 7 countries, in one year.’", "U.S. News"),
+            ("F-16 jets involved in collision at Tucson airport belong to Taiwan.", "U.S. News"),
+            ("IBM plans to dominate in quantum computing.", "Tech & Science"),
+            ("Analyzing SpaceX revenue and profits — It’s not just Starlink.", "Money & Markets"),
+            ("Broadcom is lending Oracle $16 billion to buy their own chip.", "Money & Markets"),
+            ("Global banks brace for cyberattacks.", "Tech & Science"),
+            ("$847 million Powerball prize still unclaimed.", "Culture & Offbeat"),
+            ("Florida mall chaos as 150 teenagers brawl in front of shoppers — here’s the video.", "Culture & Offbeat"),
+            ("NYC gay bar apologizes for streaming new Harry Potter series.", "Culture & Offbeat"),
+            ("Taylor Sheridan had quite the afternoon.", "Culture & Offbeat"),
+            ("New trend in luxury apartments.", "Culture & Offbeat"),
+            ("TSA top finds in passenger luggage in 2026.", "Culture & Offbeat"),
+            ("City apologizes for playing Nazi song.", "Culture & Offbeat"),
+            ("This is the photo that made Peter Walker famous.", "Culture & Offbeat"),
+            ("Deep dive into Open AI agent wedding — this piece is fascinating.", "Culture & Offbeat"),
+        ]
+        for headline, expected in cases:
+            story = Story(headline, "https://example.com/story", "https://example.com/story", "example.com")
+            self.assertEqual(classify_topic(story), expected, headline)
+        snap = Story(
+            "Snapchat agrees to pay $500 million fine.",
+            "https://example.com/snap",
+            "https://example.com/snap",
+            "example.com",
+        )
+        self.assertIn(classify_topic(snap), {"U.S. News", "Tech & Science"})
+        # Publisher domain is not a location signal.
+        cnn = Story(
+            "Tom Homan lays down the law.",
+            "https://www.mediaite.com/media/tv/homan",
+            "https://mediaite.com/media/tv/homan",
+            "mediaite.com",
+            article_headline="Border czar says Cuban illegal immigrants will be put on a plane",
+        )
+        self.assertEqual(classify_topic(cnn), "U.S. News")
+
     def test_first_run_uses_recent_timestamps(self):
         now = datetime(2026, 12, 30, 12, 0, tzinfo=timezone.utc)
         recent = Story("New", "https://example.com/a", "https://example.com/a", "example.com")

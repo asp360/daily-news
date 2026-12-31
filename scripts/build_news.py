@@ -35,15 +35,14 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from filters import (  # noqa: E402
-    CULTURE_KEYWORDS,
+    CULTURE_RULES,
     DISPLAY_CATEGORIES,
-    MONEY_DOMAINS,
-    MONEY_KEYWORDS,
+    HARD_NEWS_RULES,
+    MONEY_RULES,
     TECH_DOMAINS,
-    TECH_KEYWORDS,
-    US_KEYWORDS,
-    WORLD_DOMAINS,
-    WORLD_KEYWORDS,
+    TECH_RULES,
+    US_RULES,
+    WORLD_RULES,
     QUOTE_HEADLINE_PATTERNS,
     QUOTE_PATH_MARKERS,
     SKIP_HEADLINE_PATTERNS,
@@ -492,48 +491,94 @@ def is_sports(headline: str, url: str) -> bool:
     return any(rx.search(headline) for rx in SPORTS_KEYWORD_RES)
 
 
-def _matches_any(text: str, patterns: tuple[str, ...]) -> bool:
-    return any(re.search(p, text, re.I) for p in patterns)
-
-
 def _domain_hit(host: str, domain: str, domains: tuple[str, ...]) -> bool:
     return any(host == d or domain == d or host.endswith("." + d) for d in domains)
+
+
+def _rule_score(text: str, rules: tuple[tuple[str, int], ...]) -> int:
+    if not text:
+        return 0
+    return sum(weight for pattern, weight in rules if re.search(pattern, text, re.I))
+
+
+def _headline_score(story: Story, rules: tuple[tuple[str, int], ...]) -> int:
+    """CFP headline counts double so a fetched title cannot relocate the story."""
+    article = story.article_headline or ""
+    if article.lower() in {"archive.ph", "archive.is", "archive.today"}:
+        article = ""
+    return 2 * _rule_score(story.cfp_headline or "", rules) + _rule_score(article, rules)
 
 
 def classify_topic(story: Story) -> str:
     host = host_of(story.url)
     domain = registrable_domain(host)
-    text = " ".join(
-        part for part in (story.cfp_headline, story.article_headline or "", story.domain, story.url) if part
+    money = _headline_score(story, MONEY_RULES)
+    tech = _headline_score(story, TECH_RULES)
+    if _domain_hit(host, domain, TECH_DOMAINS):
+        tech += 2
+    culture = _headline_score(story, CULTURE_RULES)
+    hard = _headline_score(story, HARD_NEWS_RULES)
+    us = _headline_score(story, US_RULES)
+    world = _headline_score(story, WORLD_RULES)
+    text = f"{story.cfp_headline or ''} {story.article_headline or ''}"
+
+    finance_lead = bool(
+        re.search(
+            r"\b(revenue|profits?|earnings|lending|loan|bankrupt|financ(?:e|ing)|stocks?|fed|inflation|tariff|crypto|bitcoin|econom(?:y|ic)|futures)\b",
+            text,
+            re.I,
+        )
     )
-    money_text = _matches_any(text, MONEY_KEYWORDS)
-    tech_text = _domain_hit(host, domain, TECH_DOMAINS) or _matches_any(text, TECH_KEYWORDS)
-    # Subject categories beat location. A markets domain alone is not enough.
-    if money_text and not (
-        tech_text and not _matches_any(text, (r"\bcrypto", r"\bstock", r"\btariff", r"\boil\b", r"\bcopper\b", r"\bdollar\b", r"\bfed\b", r"\brate", r"\beconom"))
-    ):
+    cyber_lead = bool(re.search(r"\b(cyber|hack(?:ed|ers|ing|s)?|spyware)\b", text, re.I))
+    policy_lead = bool(
+        re.search(r"\b(law|laws|ban|court|congress|senate|white house|settlement|fine)\b", text, re.I)
+    )
+
+    # Company finance and deals beat a tech label. Cyber defense stays in Tech.
+    if money >= 4 and (finance_lead or money >= tech) and not (cyber_lead and not finance_lead):
         return "Money & Markets"
-    if tech_text:
+    culture_lead = bool(
+        re.search(r"\b(wedding|powerball|lottery|celebrity|parachut|brawl|harry potter)\b", text, re.I)
+    )
+    # A wedding or similar oddity can mention AI and still be culture.
+    if culture_lead and culture >= 6 and hard < 4 and money < 4:
+        return "Culture & Offbeat"
+    # Laws, bans, and court fights stay with the place, even when the topic is social media.
+    if tech >= 4 and not (policy_lead and not cyber_lead and money < 4 and (us >= 3 or world >= 3)):
         return "Tech & Science"
 
-    cfp = story.cfp_headline or ""
-    world_cfp = _matches_any(cfp, WORLD_KEYWORDS)
-    us_cfp = _matches_any(cfp, US_KEYWORDS)
-    world = world_cfp or _domain_hit(host, domain, WORLD_DOMAINS) or _matches_any(text, WORLD_KEYWORDS)
-    us = us_cfp or _matches_any(text, US_KEYWORDS)
-    # Prefer the CFP headline for where the story happens.
-    if world_cfp and not us_cfp:
-        return "World News"
-    if us_cfp and not world_cfp:
-        return "U.S. News"
-    if world and not us:
-        return "World News"
-    if us and not world:
-        return "U.S. News"
-    if world and us:
-        return "World News" if world_cfp or not us_cfp else "U.S. News"
-    if _matches_any(text, CULTURE_KEYWORDS):
+    # Human-interest, viral, entertainment, and oddities, unless this is hard news.
+    if culture >= 4 and hard < 4 and culture >= us and culture >= world:
         return "Culture & Offbeat"
+    if culture >= 6 and hard < culture and money < 4 and tech < 6:
+        return "Culture & Offbeat"
+
+    if world > us and world >= 3:
+        return "World News"
+    if us > world and us >= 3:
+        return "U.S. News"
+    if us and world:
+        # A U.S. city or state where the event happened beats a foreign owner.
+        if re.search(
+            r"\b(tucson|florida|california|texas|nyc|new york|hawaii|minnesota|arizona|airport|mar[- ]?lago)\b",
+            story.cfp_headline or "",
+            re.I,
+        ) and us >= 3:
+            return "U.S. News"
+        # A named foreign country in the CFP headline is World, unless a U.S. place is the scene.
+        if world >= us and re.search(
+            r"\b(china|chinese|russia|ukraine|iran|israel|taiwan|cuba|cuban|london|dubai|pisa|irgc|greece|italy|france)\b",
+            story.cfp_headline or "",
+            re.I,
+        ):
+            return "World News"
+        if us >= world:
+            return "U.S. News"
+        return "World News"
+    if culture >= 4 and hard < 4:
+        return "Culture & Offbeat"
+    if world >= 3:
+        return "World News"
     return "U.S. News"
 
 

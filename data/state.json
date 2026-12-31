@@ -5519,7 +5519,7 @@
           "normalized": "https://yahoo.com/news/us/articles/judge-rejects-google-meta-tiktok-225313453.html",
           "domain": "yahoo.com",
           "article_headline": "Judge rejects Google, Meta, TikTok bid to block California youth social media law",
-          "topic": "Tech & Science",
+          "topic": "U.S. News",
           "cfp_index": 8,
           "is_quote": false,
           "published_at": "2026-12-31T03:18:21+00:00"
@@ -5812,7 +5812,7 @@
           "normalized": "https://yahoo.com/news/us/articles/check-lottery-tickets-847m-powerball-183814277.html",
           "domain": "yahoo.com",
           "article_headline": "Check your lottery tickets — an $847M Powerball prize sold in November still isn’t claimed",
-          "topic": "U.S. News",
+          "topic": "Culture & Offbeat",
           "cfp_index": 23,
           "is_quote": false,
           "published_at": "2026-12-30T20:41:37+00:00"
@@ -5845,7 +5845,7 @@
           "normalized": "https://youtube.com/watch?v=JoTSsKdjYnc",
           "domain": "youtube.com",
           "article_headline": null,
-          "topic": "U.S. News",
+          "topic": "Culture & Offbeat",
           "cfp_index": 26,
           "is_quote": false,
           "published_at": "2026-12-30T20:22:33+00:00"
@@ -5867,7 +5867,7 @@
           "normalized": "https://gomag.com/article/east-village-queer-bar-publishes-four-page-apology-after-streaming-new-harry-potter-series",
           "domain": "gomag.com",
           "article_headline": "East Village Queer Bar Publishes Four-Page Apology After Streaming New 'Harry Potter' Series - GO Magazine",
-          "topic": "U.S. News",
+          "topic": "Culture & Offbeat",
           "cfp_index": 28,
           "is_quote": false,
           "published_at": "2026-12-30T20:13:21+00:00"
@@ -5878,7 +5878,7 @@
           "normalized": "https://dailymail.com/travel/article-16399713/muscat-new-dubai-holidays-expats.html",
           "domain": "dailymail.com",
           "article_headline": "Is Muscat the new Dubai? How Brits could be lured in by luxury hotels",
-          "topic": "U.S. News",
+          "topic": "World News",
           "cfp_index": 29,
           "is_quote": false,
           "published_at": "2026-12-30T20:06:22+00:00"
@@ -5900,7 +5900,7 @@
           "normalized": "https://news.yahoo.com/gda-sk-christmas-tram-plays-082424258.html",
           "domain": "yahoo.com",
           "article_headline": "Gdańsk Christmas tram plays Nazi marching song instead of carols, prompting city apology",
-          "topic": "U.S. News",
+          "topic": "Culture & Offbeat",
           "cfp_index": 31,
           "is_quote": false,
           "published_at": "2026-12-30T19:48:03+00:00"
@@ -5922,7 +5922,7 @@
           "normalized": "https://youtube.com/watch?v=fB72L5eLeR4",
           "domain": "youtube.com",
           "article_headline": null,
-          "topic": "U.S. News",
+          "topic": "World News",
           "cfp_index": 33,
           "is_quote": false,
           "published_at": "2026-12-30T19:34:58+00:00"
@@ -5933,7 +5933,7 @@
           "normalized": "https://lite.cnn.com/2026/12/30/business/openai-agents-marriage-daughter-analysis",
           "domain": "cnn.com",
           "article_headline": "Maybe that AI wedding that scared everyone wasn’t such a bad thing? | CNN Business",
-          "topic": "Tech & Science",
+          "topic": "Culture & Offbeat",
           "cfp_index": 34,
           "is_quote": false,
           "published_at": "2026-12-30T19:33:19+00:00"
@@ -5944,7 +5944,7 @@
           "normalized": "https://youtube.com/watch?v=P0q4awlF9Dw",
           "domain": "youtube.com",
           "article_headline": null,
-          "topic": "U.S. News",
+          "topic": "Culture & Offbeat",
           "cfp_index": 35,
           "is_quote": false,
           "published_at": "2026-12-30T19:15:00+00:00"
@@ -5955,7 +5955,7 @@
           "normalized": "https://archive.ph/age7s",
           "domain": "archive.ph",
           "article_headline": "archive.ph",
-          "topic": "U.S. News",
+          "topic": "Culture & Offbeat",
           "cfp_index": 36,
           "is_quote": false,
           "published_at": "2026-12-30T19:07:14+00:00"
@@ -5999,7 +5999,7 @@
           "normalized": "https://cowboystatedaily.com/2026/12/29/taylor-sheridan-says-wing-nut-stormed-his-wyoming-ranch-prompting-standoff",
           "domain": "cowboystatedaily.com",
           "article_headline": "Taylor Sheridan Says Armed \"Wingnut\" Stormed His Wyoming Ranch, Causing Standoff",
-          "topic": "U.S. News",
+          "topic": "Culture & Offbeat",
           "cfp_index": 41,
           "is_quote": false,
           "published_at": "2026-12-30T18:50:51+00:00"
@@ -6032,7 +6032,7 @@
           "normalized": "https://finance.yahoo.com/technology/ai/articles/spacex-now-makes-more-ai-130757477.html",
           "domain": "yahoo.com",
           "article_headline": "SpaceX Now Makes More From AI Than From Rockets and Starlink Combined",
-          "topic": "Tech & Science",
+          "topic": "Money & Markets",
           "cfp_index": 44,
           "is_quote": false,
           "published_at": "2026-12-30T18:30:25+00:00"
@@ -6043,7 +6043,7 @@
           "normalized": "https://mediaite.com/media/tv/white-house-border-czar-says-cuban-illegal-immigrants-will-be-put-on-a-plane-to-africa-if-cuba-refuses-to-take-them",
           "domain": "mediaite.com",
           "article_headline": "White House Border Czar Says Cuban Illegal Immigrants Will Be Put ‘On a Plane to Africa’ If Cuba Refuses to Take Them",
-          "topic": "World News",
+          "topic": "U.S. News",
           "cfp_index": 45,
           "is_quote": false,
           "published_at": "2026-12-30T18:29:14+00:00"
@@ -6120,7 +6120,7 @@
           "normalized": "https://lite.cnn.com/2026/12/30/travel/tsa-top-finds-2026",
           "domain": "cnn.com",
           "article_headline": "TSA’s top illicit luggage finds in 2026",
-          "topic": "U.S. News",
+          "topic": "Culture & Offbeat",
           "cfp_index": 52,
           "is_quote": false,
           "published_at": "2026-12-30T17:37:35+00:00"
@@ -6153,7 +6153,7 @@
           "normalized": "https://mediaite.com/media/tv/you-guys-like-cuba-sparks-fly-as-republican-cnn-panelist-clashes-with-democratic-strategist-over-trump-admin-strikes",
           "domain": "mediaite.com",
           "article_headline": "‘You Guys Like Cuba!’ Sparks Fly as Republican CNN Panelist Clashes With Democratic Strategist Over Trump Admin Strikes",
-          "topic": "World News",
+          "topic": "U.S. News",
           "cfp_index": 56,
           "is_quote": false,
           "published_at": "2026-12-30T17:04:00+00:00"
@@ -6164,7 +6164,7 @@
           "normalized": "https://mediaite.com/online/why-liberals-revolt-after-chuck-schumer-hands-fetterman-key-foreign-policy-post",
           "domain": "mediaite.com",
           "article_headline": "‘Why?’ Liberals Revolt After Chuck Schumer Hands Fetterman Key Foreign Policy Post",
-          "topic": "World News",
+          "topic": "U.S. News",
           "cfp_index": 57,
           "is_quote": false,
           "published_at": "2026-12-30T17:01:11+00:00"
@@ -6186,7 +6186,7 @@
           "normalized": "https://x.com/SecScottBessent/status/2138027853467820162",
           "domain": "x.com",
           "article_headline": null,
-          "topic": "U.S. News",
+          "topic": "World News",
           "cfp_index": 59,
           "is_quote": false,
           "published_at": "2026-12-30T16:42:12+00:00"
@@ -6252,7 +6252,7 @@
           "normalized": "https://thenextweb.com/news/oracle-broadcom-loan-openai-jalapeno-chips",
           "domain": "thenextweb.com",
           "article_headline": "Broadcom to lend Oracle up to $15.7B to buy OpenAI’s Jalapeño chips",
-          "topic": "Tech & Science",
+          "topic": "Money & Markets",
           "cfp_index": 66,
           "is_quote": false,
           "published_at": "2026-12-30T16:20:46+00:00"
@@ -6274,7 +6274,7 @@
           "normalized": "https://prnewswire.com/news-releases/ibm-to-collaborate-with-state-of-california-to-advance-its-quantum-ecosystem-302976134.html",
           "domain": "prnewswire.com",
           "article_headline": "IBM to Collaborate with State of California to Advance Its Quantum Ecosystem",
-          "topic": "U.S. News",
+          "topic": "Tech & Science",
           "cfp_index": 69,
           "is_quote": false,
           "published_at": "2026-12-30T16:04:17+00:00"
@@ -6340,7 +6340,7 @@
           "normalized": "https://x.com/i/broadcasts/2jPyeKKqLYnZzV",
           "domain": "x.com",
           "article_headline": null,
-          "topic": "World News",
+          "topic": "U.S. News",
           "cfp_index": 75,
           "is_quote": false,
           "published_at": "2026-12-30T15:41:19+00:00"
@@ -6362,7 +6362,7 @@
           "normalized": "https://ca.finance.yahoo.com/news/social-media-ban-children-under-050131249.html",
           "domain": "yahoo.com",
           "article_headline": "Social media ban for children under 15 goes into effect in Greece on New Year's Day",
-          "topic": "Tech & Science",
+          "topic": "World News",
           "cfp_index": 77,
           "is_quote": false,
           "published_at": "2026-12-30T15:25:45+00:00"
@@ -6384,7 +6384,7 @@
           "normalized": "https://nbcnews.com/news/us-news/2-taiwanese-military-jets-catch-fire-ground-tucson-international-rcna617048",
           "domain": "nbcnews.com",
           "article_headline": "2 Taiwanese military jets catch fire after ground collision at Tucson International Airport",
-          "topic": "World News",
+          "topic": "U.S. News",
           "cfp_index": 85,
           "is_quote": false,
           "published_at": "2026-12-30T08:35:17+00:00"
@@ -6417,7 +6417,7 @@
           "normalized": "https://cnbc.com/2026/12/30/us-cuba-attack-trump-un.html",
           "domain": "cnbc.com",
           "article_headline": "Trump says patience with 'Cuban dictatorship is not unlimited' as UN chief condemns American strikes",
-          "topic": "World News",
+          "topic": "U.S. News",
           "cfp_index": 88,
           "is_quote": false,
           "published_at": "2026-12-30T05:44:19+00:00"
