@@ -35,8 +35,15 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from filters import (  # noqa: E402
-    CATEGORY_MAP,
+    CULTURE_KEYWORDS,
     DISPLAY_CATEGORIES,
+    MONEY_DOMAINS,
+    MONEY_KEYWORDS,
+    TECH_DOMAINS,
+    TECH_KEYWORDS,
+    US_KEYWORDS,
+    WORLD_DOMAINS,
+    WORLD_KEYWORDS,
     QUOTE_HEADLINE_PATTERNS,
     QUOTE_PATH_MARKERS,
     SKIP_HEADLINE_PATTERNS,
@@ -142,7 +149,7 @@ class Story:
     normalized: str
     domain: str
     article_headline: str | None = None
-    topic: str = "Everything Else"
+    topic: str = "U.S. News"
     cfp_index: int = 0
     is_quote: bool = False
     published_at: str | None = None
@@ -485,33 +492,49 @@ def is_sports(headline: str, url: str) -> bool:
     return any(rx.search(headline) for rx in SPORTS_KEYWORD_RES)
 
 
+def _matches_any(text: str, patterns: tuple[str, ...]) -> bool:
+    return any(re.search(p, text, re.I) for p in patterns)
+
+
+def _domain_hit(host: str, domain: str, domains: tuple[str, ...]) -> bool:
+    return any(host == d or domain == d or host.endswith("." + d) for d in domains)
+
+
 def classify_topic(story: Story) -> str:
     host = host_of(story.url)
     domain = registrable_domain(host)
-    path = urllib.parse.urlparse(story.url).path.lower()
     text = " ".join(
-        part for part in (story.cfp_headline, story.article_headline or "", story.url) if part
+        part for part in (story.cfp_headline, story.article_headline or "", story.domain, story.url) if part
     )
-    scores: dict[str, int] = {topic: 0 for topic in TOPIC_ORDER if topic != "Other"}
-    for topic, rules in TOPIC_RULES.items():
-        score = 0
-        for d in rules.get("domains", ()):
-            if host == d or domain == d or host.endswith("." + d):
-                score += 2
-        for marker in rules.get("paths", ()):
-            if marker in path:
-                score += 2
-        for rx in TOPIC_KEYWORD_RES.get(topic, ()):
-            if rx.search(text):
-                score += 3
-        scores[topic] = score
-    best = max(scores.values()) if scores else 0
-    if best <= 0:
-        return CATEGORY_MAP["Other"]
-    for topic in TOPIC_ORDER:
-        if topic != "Other" and scores.get(topic, 0) == best:
-            return CATEGORY_MAP.get(topic, "Everything Else")
-    return CATEGORY_MAP["Other"]
+    money_text = _matches_any(text, MONEY_KEYWORDS)
+    tech_text = _domain_hit(host, domain, TECH_DOMAINS) or _matches_any(text, TECH_KEYWORDS)
+    # Subject categories beat location. A markets domain alone is not enough.
+    if money_text and not (
+        tech_text and not _matches_any(text, (r"\bcrypto", r"\bstock", r"\btariff", r"\boil\b", r"\bcopper\b", r"\bdollar\b", r"\bfed\b", r"\brate", r"\beconom"))
+    ):
+        return "Money & Markets"
+    if tech_text:
+        return "Tech & Science"
+
+    cfp = story.cfp_headline or ""
+    world_cfp = _matches_any(cfp, WORLD_KEYWORDS)
+    us_cfp = _matches_any(cfp, US_KEYWORDS)
+    world = world_cfp or _domain_hit(host, domain, WORLD_DOMAINS) or _matches_any(text, WORLD_KEYWORDS)
+    us = us_cfp or _matches_any(text, US_KEYWORDS)
+    # Prefer the CFP headline for where the story happens.
+    if world_cfp and not us_cfp:
+        return "World News"
+    if us_cfp and not world_cfp:
+        return "U.S. News"
+    if world and not us:
+        return "World News"
+    if us and not world:
+        return "U.S. News"
+    if world and us:
+        return "World News" if world_cfp or not us_cfp else "U.S. News"
+    if _matches_any(text, CULTURE_KEYWORDS):
+        return "Culture & Offbeat"
+    return "U.S. News"
 
 
 BROWSER_HEADERS = {
@@ -628,8 +651,17 @@ def fetch_text_with_retries(url: str, timeout: float, max_bytes: int, label: str
     return last_text
 
 
+def cache_bust(url: str) -> str:
+    parsed = urllib.parse.urlparse(url)
+    query = urllib.parse.parse_qsl(parsed.query, keep_blank_values=True)
+    query.append(("nocache", str(int(time.time()))))
+    return urllib.parse.urlunparse(parsed._replace(query=urllib.parse.urlencode(query)))
+
+
 def fetch_cfp_homepage(timeout: float = 30.0) -> str:
-    return fetch_text_with_retries(CFP_URL, timeout=timeout, max_bytes=2_000_000, label="homepage")
+    return fetch_text_with_retries(
+        cache_bust(CFP_URL), timeout=timeout, max_bytes=2_000_000, label="homepage"
+    )
 
 
 def extract_external_from_post(html: str) -> str | None:
@@ -641,9 +673,85 @@ def extract_external_from_post(html: str) -> str | None:
     return None
 
 
+def fetch_rss_items(timeout: float = 30.0) -> list[dict]:
+    feed = fetch_text_with_retries(cache_bust(CFP_FEED), timeout=timeout, max_bytes=3_000_000, label="rss-items")
+    try:
+        root = ET.fromstring(feed.encode("utf-8"))
+    except Exception:
+        log_fetch_problem("rss-items parse failed", None, feed)
+        return []
+    items = []
+    for item in root.findall("./channel/item"):
+        title = normalize_title(item.findtext("title") or "")
+        link = (item.findtext("link") or "").strip()
+        pub = parse_when(item.findtext("pubDate"))
+        if title and link and pub:
+            items.append({"title": title, "link": link, "published_at": pub})
+    return items
+
+
+def resolve_cfp_post_url(post_url: str, timeout: float = 12.0) -> str | None:
+    html = fetch_text_with_retries(cache_bust(post_url), timeout=timeout, max_bytes=200_000, label="cfp-post")
+    return extract_external_from_post(html) if html else None
+
+
+def merge_rss_gap_stories(
+    stories: list[Story],
+    rss_items: list[dict],
+    since: datetime | None,
+    seen: dict,
+    resolver=None,
+) -> list[Story]:
+    """Add recent RSS stories missing from a stale homepage, without reviving old links."""
+    if since is None:
+        return stories
+    if since.tzinfo is None:
+        since = since.replace(tzinfo=timezone.utc)
+    home_titles = {normalize_title(s.cfp_headline) for s in stories}
+    home_urls = {s.normalized for s in stories}
+    resolver = resolver or resolve_cfp_post_url
+    added = 0
+    next_index = (max((s.cfp_index for s in stories), default=-1) + 1)
+    for item in rss_items:
+        when = item.get("published_at")
+        if not isinstance(when, datetime):
+            when = parse_when(when)
+        if when is None or when <= since:
+            continue
+        title = normalize_title(item.get("title") or "")
+        if not title or title in home_titles:
+            continue
+        external = item.get("url") or resolver(item.get("link") or "")
+        if not external:
+            continue
+        if is_skippable(title, external) or is_sports(title, external):
+            continue
+        normalized = normalize_url(external)
+        if not normalized or normalized in home_urls or normalized in seen:
+            continue
+        stories.append(
+            Story(
+                cfp_headline=title,
+                url=external,
+                normalized=normalized,
+                domain=registrable_domain(host_of(normalized)),
+                cfp_index=next_index,
+                is_quote=is_quote_link(title, external) or is_quote_link(title, normalized),
+                published_at=when.astimezone(timezone.utc).isoformat(),
+            )
+        )
+        home_titles.add(title)
+        home_urls.add(normalized)
+        next_index += 1
+        added += 1
+    if added:
+        print(f"RSS gap fill added {added} stories missing from the homepage")
+    return stories
+
+
 def homepage_from_rss_posts(timeout: float = 20.0, limit: int = 180) -> str:
     """Rebuild a homepage-like stack from RSS items and each post's outbound link."""
-    feed = fetch_text_with_retries(CFP_FEED, timeout=timeout, max_bytes=3_000_000, label="rss-fallback")
+    feed = fetch_text_with_retries(cache_bust(CFP_FEED), timeout=timeout, max_bytes=3_000_000, label="rss-fallback")
     try:
         root = ET.fromstring(feed.encode("utf-8"))
     except Exception as exc:  # noqa: BLE001
@@ -826,7 +934,7 @@ def fetch_cfp_timestamps(timeout: float = 30.0) -> dict[str, datetime]:
     """Map normalized CFP headline -> publish time from RSS, then WP REST."""
     stamps: dict[str, datetime] = {}
     try:
-        feed = fetch_text_with_retries(CFP_FEED, timeout=timeout, max_bytes=3_000_000, label="rss")
+        feed = fetch_text_with_retries(cache_bust(CFP_FEED), timeout=timeout, max_bytes=3_000_000, label="rss")
         root = ET.fromstring(feed.encode("utf-8"))
         for item in root.findall("./channel/item"):
             title = normalize_title(item.findtext("title") or "")
@@ -957,7 +1065,7 @@ def story_from_dict(raw: dict) -> Story:
         normalized=raw.get("normalized") or "",
         domain=raw.get("domain") or "",
         article_headline=raw.get("article_headline"),
-        topic=raw.get("topic") or "Everything Else",
+        topic=raw.get("topic") or "U.S. News",
         cfp_index=int(raw.get("cfp_index") or 0),
         is_quote=bool(raw.get("is_quote")),
         published_at=raw.get("published_at"),
@@ -1295,11 +1403,11 @@ def render_day(edition: dict, *, open_day: bool) -> str:
     news = [s for s in stories if not s.is_quote]
     grouped: dict[str, list[Story]] = {cat: [] for cat in DISPLAY_CATEGORIES}
     for story in news:
-        grouped.setdefault(story.topic if story.topic in grouped else "Everything Else", []).append(story)
+        grouped.setdefault(story.topic if story.topic in grouped else "U.S. News", []).append(story)
     cats = []
     for cat in DISPLAY_CATEGORIES:
         items = grouped.get(cat) or []
-        extra = render_quotes(quotes) if cat == "Business, Markets & Tech" else ""
+        extra = render_quotes(quotes) if cat == "Money & Markets" else ""
         if not items and not extra:
             continue
         cats.append(
@@ -1439,6 +1547,13 @@ def build_site(
     stamps_available = bool(stamps)
     attach_timestamps(extracted, stamps)
 
+    last_published = parse_when(state.get("last_published_at"))
+    if allow_rss_fallback and last_published is not None:
+        rss_items = fetch_rss_items()
+        extracted = merge_rss_gap_stories(
+            extracted, rss_items, last_published, state.get("seen") or {}
+        )
+
     sports_dropped = [s for s in extracted if is_sports(s.cfp_headline, s.url)]
     kept = [s for s in extracted if not is_sports(s.cfp_headline, s.url)]
     print(f"Removed sports: {len(sports_dropped)}")
@@ -1521,7 +1636,7 @@ def build_site(
     today_ed = next(ed for ed in state["editions"] if ed.get("date") == page_date)
     cats = defaultdict(int)
     for raw in today_ed.get("stories") or []:
-        cats[raw.get("topic") or "Everything Else"] += 1
+        cats[raw.get("topic") or "U.S. News"] += 1
     stats = {
         "extracted": len(extracted),
         "sports_removed": len(sports_dropped),

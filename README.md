@@ -18,7 +18,7 @@ Each run:
 6. **Later runs:** keeps homepage links that are not already in `data/state.json`’s seen-store. After every successful run, every current homepage URL gets a fresh `last_seen` time. Links are pruned only after they have been absent from the homepage for 60 days.
 6a. If the homepage fetch returns a challenge page or fewer than 100 story links, the builder retries, then tries RSS/post fallback. If extraction is still too small, it leaves `data/state.json` and the previous edition unchanged and exits with an error.
 7. Fetches each kept article’s headline (`og:title`, Twitter title, `<title>`, then first `<h1>`), with a short timeout and graceful fallback.
-8. Groups each day’s stories into five categories: Politics & Government; World; Business, Markets & Tech; Crime & Courts; Everything Else. Live-quote tickers sit in a compact Markets line under Business, Markets & Tech.
+8. Groups each day’s stories into five categories: U.S. News; World News; Money & Markets; Tech & Science; Culture & Offbeat. Live-quote tickers sit in a compact Markets line under Money & Markets. If the homepage is missing stories that RSS shows were posted since the last publish, those recent RSS items are added.
 9. Writes one `index.html` with a collapsible section per day (newest first, today expanded). The last 30 days of editions stay in `data/state.json` and on the page.
 
 Primary headlines are the CFP titles and open in a new tab. The article’s own headline sits underneath, with the source domain in muted text.

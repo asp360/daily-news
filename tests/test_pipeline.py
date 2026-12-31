@@ -18,6 +18,7 @@ from build_news import (  # noqa: E402
     ScrapeError,
     Story,
     build_site,
+    merge_rss_gap_stories,
     classify_topic,
     dedupe_stories,
     extract_stories,
@@ -108,7 +109,7 @@ class PipelineTests(unittest.TestCase):
             "https://thenextweb.com/news/claude-code",
             "thenextweb.com",
         )
-        self.assertEqual(classify_topic(tech), "Business, Markets & Tech")
+        self.assertEqual(classify_topic(tech), "Tech & Science")
 
         weather = Story(
             "Possible 12 feet of snow in Sierra Nevada.",
@@ -116,7 +117,7 @@ class PipelineTests(unittest.TestCase):
             "https://weather.com/forecast",
             "weather.com",
         )
-        self.assertEqual(classify_topic(weather), "Everything Else")
+        self.assertEqual(classify_topic(weather), "U.S. News")
 
         politics = Story(
             "Ro Khanna announces South Carolina prayer breakfast.",
@@ -124,7 +125,21 @@ class PipelineTests(unittest.TestCase):
             "https://abcnews.com/Politics/rep-ro-khanna/story?id=1",
             "abcnews.com",
         )
-        self.assertEqual(classify_topic(politics), "Politics & Government")
+        self.assertEqual(classify_topic(politics), "U.S. News")
+        china = Story(
+            "Weak economic numbers from China.",
+            "https://www.cnbc.com/2026/12/31/chinas-factory-activity.html",
+            "https://cnbc.com/2026/12/31/chinas-factory-activity.html",
+            "cnbc.com",
+        )
+        self.assertEqual(classify_topic(china), "Money & Markets")
+        world = Story(
+            "China shows off new specialized plane for trips to Antarctica.",
+            "https://thedailycpec.com/chinas-y-12e-aircraft",
+            "https://thedailycpec.com/chinas-y-12e-aircraft",
+            "thedailycpec.com",
+        )
+        self.assertEqual(classify_topic(world), "World News")
         self.assertEqual(len(DISPLAY_CATEGORIES), 5)
 
     def test_first_run_uses_recent_timestamps(self):
@@ -250,6 +265,42 @@ class BuildGuardTests(unittest.TestCase):
             # Old publish times must still be present because last_seen was refreshed.
             old_url = normalize_url("https://example.com/story-0")
             self.assertIn(old_url, state["seen"])
+
+
+class RssGapTests(unittest.TestCase):
+    def test_rss_gap_adds_recent_missing_story_not_old_one(self):
+        homepage_story = Story(
+            "Already on homepage.",
+            "https://example.com/old",
+            "https://example.com/old",
+            "example.com",
+        )
+        since = datetime(2026, 12, 31, 2, 29, tzinfo=timezone.utc)
+        rss_items = [
+            {
+                "title": "Oil prices jump on new Iran fears.",
+                "link": "https://citizenfreepress.com/breaking/oil/",
+                "url": "https://finance.yahoo.com/news/oil-prices-rise-more-2-015302131.html",
+                "published_at": datetime(2026, 12, 31, 6, 18, tzinfo=timezone.utc),
+            },
+            {
+                "title": "Ancient leftover headline.",
+                "link": "https://citizenfreepress.com/breaking/old/",
+                "url": "https://example.com/ancient",
+                "published_at": datetime(2026, 12, 20, 6, 18, tzinfo=timezone.utc),
+            },
+        ]
+        merged = merge_rss_gap_stories(
+            [homepage_story],
+            rss_items,
+            since,
+            seen={"https://example.com/old": {"last_seen": since.isoformat()}},
+            resolver=lambda _link: None,
+        )
+        urls = [s.normalized for s in merged]
+        self.assertIn("https://finance.yahoo.com/news/oil-prices-rise-more-2-015302131.html", urls)
+        self.assertNotIn("https://example.com/ancient", urls)
+        self.assertEqual(len(merged), 2)
 
 
 class ScheduleTests(unittest.TestCase):
