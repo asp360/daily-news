@@ -5464,7 +5464,7 @@
           "normalized": "https://x.com/CraigCaplan/status/2138435382781820935",
           "domain": "x.com",
           "article_headline": null,
-          "topic": "Politics & Government",
+          "topic": "U.S. News",
           "cfp_index": 0,
           "is_quote": false,
           "published_at": "2026-12-31T06:02:49+00:00"
@@ -5475,7 +5475,7 @@
           "normalized": "https://yahoo.com/news/politics/articles/desantis-says-worst-democrat-win-234013944.html",
           "domain": "yahoo.com",
           "article_headline": "DeSantis says ‘the worst Democrat’ would win over ‘your favorite Republican’ if presidential election held now",
-          "topic": "Politics & Government",
+          "topic": "U.S. News",
           "cfp_index": 1,
           "is_quote": false,
           "published_at": "2026-12-31T05:24:14+00:00"
@@ -5486,7 +5486,7 @@
           "normalized": "https://cnbc.com/2026/12/31/crypto-hack-losses-2026.html",
           "domain": "cnbc.com",
           "article_headline": "Crypto hack losses more than tripled to a record high in 2026 with overall theft at $10 billion",
-          "topic": "Business, Markets & Tech",
+          "topic": "Money & Markets",
           "cfp_index": 5,
           "is_quote": false,
           "published_at": "2026-12-31T04:18:54+00:00"
@@ -5497,7 +5497,7 @@
           "normalized": "https://cnbc.com/2026/12/30/stock-market-today-live-updates.html",
           "domain": "cnbc.com",
           "article_headline": "Stock futures fall as traders limp into final trading day of 2026: Live updates",
-          "topic": "Business, Markets & Tech",
+          "topic": "Money & Markets",
           "cfp_index": 6,
           "is_quote": false,
           "published_at": "2026-12-31T03:46:45+00:00"
@@ -5508,7 +5508,7 @@
           "normalized": "https://focustaiwan.tw/politics/202612310005",
           "domain": "focustaiwan.tw",
           "article_headline": "Trump signs law to streamline arms sales to Taiwan - Focus Taiwan",
-          "topic": "Politics & Government",
+          "topic": "World News",
           "cfp_index": 7,
           "is_quote": false,
           "published_at": "2026-12-31T03:18:49+00:00"
@@ -5519,7 +5519,7 @@
           "normalized": "https://yahoo.com/news/us/articles/judge-rejects-google-meta-tiktok-225313453.html",
           "domain": "yahoo.com",
           "article_headline": "Judge rejects Google, Meta, TikTok bid to block California youth social media law",
-          "topic": "Business, Markets & Tech",
+          "topic": "U.S. News",
           "cfp_index": 8,
           "is_quote": false,
           "published_at": "2026-12-31T03:18:21+00:00"
@@ -5530,7 +5530,7 @@
           "normalized": "https://cnbc.com/2026/12/30/restaurant-bankruptcies-2026.html",
           "domain": "cnbc.com",
           "article_headline": "Restaurant bankruptcies hit record high in 2026",
-          "topic": "Everything Else",
+          "topic": "Money & Markets",
           "cfp_index": 9,
           "is_quote": false,
           "published_at": "2026-12-31T03:03:39+00:00"
@@ -5541,7 +5541,7 @@
           "normalized": "https://whitehouse.gov/briefings-statements/2026/12/president-trump-signed-103-congressional-bills-into-law-and-issued-3-vetoes",
           "domain": "whitehouse.gov",
           "article_headline": "President Trump Signed 103 Congressional Bills Into Law and Issued 3 Vetoes",
-          "topic": "Politics & Government",
+          "topic": "U.S. News",
           "cfp_index": 10,
           "is_quote": false,
           "published_at": "2026-12-31T02:46:52+00:00"
@@ -5552,7 +5552,7 @@
           "normalized": "https://cnbc.com/2026/12/31/chinas-factory-activity-contracts-for-a-third-straight-month.html",
           "domain": "cnbc.com",
           "article_headline": "China's factory activity contracts for a third straight month",
-          "topic": "World",
+          "topic": "Money & Markets",
           "cfp_index": 11,
           "is_quote": false,
           "published_at": "2026-12-31T02:36:12+00:00"
@@ -5563,7 +5563,7 @@
           "normalized": "https://yahoo.com/entertainment/celebrity/deaths-obituaries/articles/marlboro-man-legend-peter-walker-004244084.html",
           "domain": "yahoo.com",
           "article_headline": "‘Marlboro Man’ legend Peter Walker dead at 99",
-          "topic": "Everything Else",
+          "topic": "Culture & Offbeat",
           "cfp_index": 13,
           "is_quote": false,
           "published_at": "2026-12-31T02:25:03+00:00"
@@ -5581,7 +5581,7 @@
           "normalized": "https://hollywoodreporter.com/tv/tv-news/peter-walker-dead-marlboro-man-broadway-twilight-zone-1236787665",
           "domain": "hollywoodreporter.com",
           "article_headline": "Peter Walker, Marlboro Man and Actor in Film, Television and Broadway, Dies at 99",
-          "topic": "Everything Else",
+          "topic": "Culture & Offbeat",
           "cfp_index": 0,
           "is_quote": false,
           "published_at": "2026-12-31T02:27:52+00:00"
@@ -5592,7 +5592,7 @@
           "normalized": "https://army.mil/article/297676/u_s_army_accepts_first_gdls_delivered_abrams_m1e3_prototype",
           "domain": "army.mil",
           "article_headline": null,
-          "topic": "Everything Else",
+          "topic": "U.S. News",
           "cfp_index": 1,
           "is_quote": false,
           "published_at": "2026-12-31T01:57:38+00:00"
@@ -5603,7 +5603,7 @@
           "normalized": "https://x.com/SophiaCai99/status/2138430266557215016",
           "domain": "x.com",
           "article_headline": null,
-          "topic": "Politics & Government",
+          "topic": "U.S. News",
           "cfp_index": 2,
           "is_quote": false,
           "published_at": "2026-12-31T01:46:10+00:00"
@@ -5614,7 +5614,7 @@
           "normalized": "https://x.com/EricLDaugh/status/2138437709311914038",
           "domain": "x.com",
           "article_headline": null,
-          "topic": "Everything Else",
+          "topic": "U.S. News",
           "cfp_index": 3,
           "is_quote": false,
           "published_at": "2026-12-31T01:43:56+00:00"
@@ -5625,7 +5625,7 @@
           "normalized": "https://dailysignal.com/2026/12/30/state-department-slams-socialists-for-calling-communist-cuba-model-for-america",
           "domain": "dailysignal.com",
           "article_headline": "State Department Slams Socialists for Calling Communist Cuba a Model for America - The Daily Signal",
-          "topic": "Politics & Government",
+          "topic": "U.S. News",
           "cfp_index": 4,
           "is_quote": false,
           "published_at": "2026-12-31T01:41:39+00:00"
@@ -5636,7 +5636,7 @@
           "normalized": "https://finance.yahoo.com/technology/ai/articles/anthropic-scrambles-win-back-trust-231700530.html",
           "domain": "yahoo.com",
           "article_headline": "Anthropic scrambles to win back trust after Claude app test",
-          "topic": "Business, Markets & Tech",
+          "topic": "Tech & Science",
           "cfp_index": 6,
           "is_quote": false,
           "published_at": "2026-12-31T01:16:09+00:00"
@@ -5647,7 +5647,7 @@
           "normalized": "https://x.com/BreannaMorello/status/2138289620945158182",
           "domain": "x.com",
           "article_headline": null,
-          "topic": "Politics & Government",
+          "topic": "U.S. News",
           "cfp_index": 7,
           "is_quote": false,
           "published_at": "2026-12-31T00:40:45+00:00"
@@ -5658,7 +5658,7 @@
           "normalized": "https://finance.yahoo.com/technology/ai/articles/nvidia-ai-chip-dominance-faces-201532121.html",
           "domain": "yahoo.com",
           "article_headline": "Nvidia’s AI Chip Dominance Faces a 2027 Inference Test",
-          "topic": "Business, Markets & Tech",
+          "topic": "Tech & Science",
           "cfp_index": 8,
           "is_quote": false,
           "published_at": "2026-12-31T00:18:42+00:00"
@@ -5669,7 +5669,7 @@
           "normalized": "https://cnbc.com/2026/12/30/fed-officials-see-more-rate-hikes-ahead-with-some-open-to-bigger-moves-minutes-show.html",
           "domain": "cnbc.com",
           "article_headline": "Fed officials see more rate hikes ahead, with some open to bigger moves, minutes show",
-          "topic": "Business, Markets & Tech",
+          "topic": "Money & Markets",
           "cfp_index": 9,
           "is_quote": false,
           "published_at": "2026-12-30T22:31:02+00:00"
@@ -5680,7 +5680,7 @@
           "normalized": "https://thenextweb.com/news/roll-call-iphone-attack-code-darksword-2000-websites",
           "domain": "thenextweb.com",
           "article_headline": "iPhone attack code found on 2,000 websites, from banks to schools",
-          "topic": "Business, Markets & Tech",
+          "topic": "Tech & Science",
           "cfp_index": 10,
           "is_quote": false,
           "published_at": "2026-12-30T22:15:53+00:00"
@@ -5691,7 +5691,7 @@
           "normalized": "https://reconx.io/research/darksword-iphone-hack-infected-websites",
           "domain": "reconx.io",
           "article_headline": "DarkSword iPhone hack: how it works, which sites carry it",
-          "topic": "Business, Markets & Tech",
+          "topic": "Tech & Science",
           "cfp_index": 11,
           "is_quote": false,
           "published_at": "2026-12-30T22:14:11+00:00"
@@ -5702,7 +5702,7 @@
           "normalized": "https://cbsnews.com/newyork/news/nypd-officers-hurt-washington-heights-manhattan",
           "domain": "cbsnews.com",
           "article_headline": "Video shows confrontation that injured 5 NYPD officers in Washington Heights building",
-          "topic": "Crime & Courts",
+          "topic": "U.S. News",
           "cfp_index": 13,
           "is_quote": false,
           "published_at": "2026-12-30T22:09:49+00:00"
@@ -5713,7 +5713,7 @@
           "normalized": "https://archive.ph/SEcva",
           "domain": "archive.ph",
           "article_headline": "archive.ph",
-          "topic": "World",
+          "topic": "World News",
           "cfp_index": 14,
           "is_quote": false,
           "published_at": "2026-12-30T22:06:24+00:00"
@@ -5724,7 +5724,7 @@
           "normalized": "https://yahoo.com/news/us/articles/doj-investigates-chinese-lawyer-tried-192038021.html",
           "domain": "yahoo.com",
           "article_headline": "DOJ Investigates How Chinese Lawyer Tried to Honeytrap U.S. Diplomats",
-          "topic": "World",
+          "topic": "World News",
           "cfp_index": 15,
           "is_quote": false,
           "published_at": "2026-12-30T22:03:14+00:00"
@@ -5735,7 +5735,7 @@
           "normalized": "https://nataliegwinters.substack.com/p/exclusive-lawyer-accused-of-targeting",
           "domain": "substack.com",
           "article_headline": null,
-          "topic": "Everything Else",
+          "topic": "U.S. News",
           "cfp_index": 16,
           "is_quote": false,
           "published_at": "2026-12-30T21:41:40+00:00"
@@ -5746,7 +5746,7 @@
           "normalized": "https://abqjournal.com/business/nm-supreme-court-temporarily-halts-lea-countys-130-billion-deal-with-project-rancho-developers/3190040",
           "domain": "abqjournal.com",
           "article_headline": "New Mexico Supreme Court hits pause on $130 billion Google data center deal in Lea County",
-          "topic": "Business, Markets & Tech",
+          "topic": "Tech & Science",
           "cfp_index": 17,
           "is_quote": false,
           "published_at": "2026-12-30T21:12:14+00:00"
@@ -5757,7 +5757,7 @@
           "normalized": "https://aol.com/articles/soros-plans-family-office-oversight-151158000.html",
           "domain": "aol.com",
           "article_headline": "Soros plans family office oversight shift to philanthropic network, FT reports - AOL",
-          "topic": "Everything Else",
+          "topic": "U.S. News",
           "cfp_index": 18,
           "is_quote": false,
           "published_at": "2026-12-30T21:07:08+00:00"
@@ -5768,7 +5768,7 @@
           "normalized": "https://people.com/teen-accused-of-killing-uber-driver-death-penalty-new-mexico-12431189",
           "domain": "people.com",
           "article_headline": "Teen Accused of Carjacking, Killing Uber Driver Execution Style to ‘Let Off Steam’ Faces Death Penalty",
-          "topic": "Crime & Courts",
+          "topic": "U.S. News",
           "cfp_index": 19,
           "is_quote": false,
           "published_at": "2026-12-30T20:56:03+00:00"
@@ -5779,7 +5779,7 @@
           "normalized": "https://mtv.com.lb/en/news/1773045",
           "domain": "mtv.com.lb",
           "article_headline": "Watch: Tripoli Strike Details as Army Arrests Bus Driver and Assistant",
-          "topic": "World",
+          "topic": "World News",
           "cfp_index": 20,
           "is_quote": false,
           "published_at": "2026-12-30T20:53:05+00:00"
@@ -5790,7 +5790,7 @@
           "normalized": "https://x.com/mustafasuleyman/status/2137942334503370810",
           "domain": "x.com",
           "article_headline": null,
-          "topic": "Business, Markets & Tech",
+          "topic": "Tech & Science",
           "cfp_index": 21,
           "is_quote": false,
           "published_at": "2026-12-30T20:51:20+00:00"
@@ -5801,7 +5801,7 @@
           "normalized": "https://justice.gov/opa/pr/justice-department-secures-revocation-us-citizenship-convicted-cuban-spy",
           "domain": "justice.gov",
           "article_headline": "Justice Department Secures Revocation of U.S. Citizenship of Convicted Cuban Spy",
-          "topic": "Crime & Courts",
+          "topic": "U.S. News",
           "cfp_index": 22,
           "is_quote": false,
           "published_at": "2026-12-30T20:47:57+00:00"
@@ -5812,7 +5812,7 @@
           "normalized": "https://yahoo.com/news/us/articles/check-lottery-tickets-847m-powerball-183814277.html",
           "domain": "yahoo.com",
           "article_headline": "Check your lottery tickets — an $847M Powerball prize sold in November still isn’t claimed",
-          "topic": "Everything Else",
+          "topic": "Culture & Offbeat",
           "cfp_index": 23,
           "is_quote": false,
           "published_at": "2026-12-30T20:41:37+00:00"
@@ -5823,7 +5823,7 @@
           "normalized": "https://yahoo.com/news/articles/italy-hold-off-military-aid-132202428.html",
           "domain": "yahoo.com",
           "article_headline": "Italy to hold off on military aid to Ukraine until after 2027 elections",
-          "topic": "World",
+          "topic": "World News",
           "cfp_index": 24,
           "is_quote": false,
           "published_at": "2026-12-30T20:33:33+00:00"
@@ -5834,7 +5834,7 @@
           "normalized": "https://au.finance.yahoo.com/news/anthropic-foiled-hack-attempts-similar-191411684.html",
           "domain": "yahoo.com",
           "article_headline": "Anthropic foiled hack attempts similar to Google breach - report",
-          "topic": "Business, Markets & Tech",
+          "topic": "Tech & Science",
           "cfp_index": 25,
           "is_quote": false,
           "published_at": "2026-12-30T20:27:41+00:00"
@@ -5845,7 +5845,7 @@
           "normalized": "https://youtube.com/watch?v=JoTSsKdjYnc",
           "domain": "youtube.com",
           "article_headline": null,
-          "topic": "Everything Else",
+          "topic": "Culture & Offbeat",
           "cfp_index": 26,
           "is_quote": false,
           "published_at": "2026-12-30T20:22:33+00:00"
@@ -5856,7 +5856,7 @@
           "normalized": "https://thenationalpulse.com/analysis-post/kassam-our-lack-of-moral-clarity-over-cuba-is-embarrassing-and-pathetic",
           "domain": "thenationalpulse.com",
           "article_headline": "KASSAM: 'Our Lack of Moral Clarity Over Cuba is Embarrassing and Pathetic'",
-          "topic": "World",
+          "topic": "World News",
           "cfp_index": 27,
           "is_quote": false,
           "published_at": "2026-12-30T20:14:05+00:00"
@@ -5867,7 +5867,7 @@
           "normalized": "https://gomag.com/article/east-village-queer-bar-publishes-four-page-apology-after-streaming-new-harry-potter-series",
           "domain": "gomag.com",
           "article_headline": "East Village Queer Bar Publishes Four-Page Apology After Streaming New 'Harry Potter' Series - GO Magazine",
-          "topic": "Everything Else",
+          "topic": "Culture & Offbeat",
           "cfp_index": 28,
           "is_quote": false,
           "published_at": "2026-12-30T20:13:21+00:00"
@@ -5878,7 +5878,7 @@
           "normalized": "https://dailymail.com/travel/article-16399713/muscat-new-dubai-holidays-expats.html",
           "domain": "dailymail.com",
           "article_headline": "Is Muscat the new Dubai? How Brits could be lured in by luxury hotels",
-          "topic": "Everything Else",
+          "topic": "World News",
           "cfp_index": 29,
           "is_quote": false,
           "published_at": "2026-12-30T20:06:22+00:00"
@@ -5889,7 +5889,7 @@
           "normalized": "https://archive.ph/9NCke",
           "domain": "archive.ph",
           "article_headline": "archive.ph",
-          "topic": "Everything Else",
+          "topic": "World News",
           "cfp_index": 30,
           "is_quote": false,
           "published_at": "2026-12-30T19:53:28+00:00"
@@ -5900,7 +5900,7 @@
           "normalized": "https://news.yahoo.com/gda-sk-christmas-tram-plays-082424258.html",
           "domain": "yahoo.com",
           "article_headline": "Gdańsk Christmas tram plays Nazi marching song instead of carols, prompting city apology",
-          "topic": "Everything Else",
+          "topic": "Culture & Offbeat",
           "cfp_index": 31,
           "is_quote": false,
           "published_at": "2026-12-30T19:48:03+00:00"
@@ -5911,7 +5911,7 @@
           "normalized": "https://abcnews.com/US/nyc-deploy-thousands-officers-preparation-new-years-eve/story?id=139263334",
           "domain": "abcnews.com",
           "article_headline": "NYC to deploy thousands of officers in preparation for New Year's Eve celebration",
-          "topic": "Crime & Courts",
+          "topic": "U.S. News",
           "cfp_index": 32,
           "is_quote": false,
           "published_at": "2026-12-30T19:44:49+00:00"
@@ -5922,7 +5922,7 @@
           "normalized": "https://youtube.com/watch?v=fB72L5eLeR4",
           "domain": "youtube.com",
           "article_headline": null,
-          "topic": "Politics & Government",
+          "topic": "World News",
           "cfp_index": 33,
           "is_quote": false,
           "published_at": "2026-12-30T19:34:58+00:00"
@@ -5933,7 +5933,7 @@
           "normalized": "https://lite.cnn.com/2026/12/30/business/openai-agents-marriage-daughter-analysis",
           "domain": "cnn.com",
           "article_headline": "Maybe that AI wedding that scared everyone wasn’t such a bad thing? | CNN Business",
-          "topic": "Business, Markets & Tech",
+          "topic": "Culture & Offbeat",
           "cfp_index": 34,
           "is_quote": false,
           "published_at": "2026-12-30T19:33:19+00:00"
@@ -5944,7 +5944,7 @@
           "normalized": "https://youtube.com/watch?v=P0q4awlF9Dw",
           "domain": "youtube.com",
           "article_headline": null,
-          "topic": "Everything Else",
+          "topic": "Culture & Offbeat",
           "cfp_index": 35,
           "is_quote": false,
           "published_at": "2026-12-30T19:15:00+00:00"
@@ -5955,7 +5955,7 @@
           "normalized": "https://archive.ph/age7s",
           "domain": "archive.ph",
           "article_headline": "archive.ph",
-          "topic": "Everything Else",
+          "topic": "Culture & Offbeat",
           "cfp_index": 36,
           "is_quote": false,
           "published_at": "2026-12-30T19:07:14+00:00"
@@ -5966,7 +5966,7 @@
           "normalized": "https://breitbart.com/national-security/2026/12/29/china-furious-after-mongolia-anoints-11-year-old-american-boy-buddhist-leader",
           "domain": "breitbart.com",
           "article_headline": "China Furious After Mongolia Anoints 11-Year-Old American Boy Buddhist Leader",
-          "topic": "World",
+          "topic": "World News",
           "cfp_index": 37,
           "is_quote": false,
           "published_at": "2026-12-30T19:05:20+00:00"
@@ -5977,7 +5977,7 @@
           "normalized": "https://cnbc.com/2026/12/29/stock-market-today-live-updates.html",
           "domain": "cnbc.com",
           "article_headline": "Dow drops nearly 500 points as tech weakness drags market to a third losing day",
-          "topic": "Business, Markets & Tech",
+          "topic": "Money & Markets",
           "cfp_index": 38,
           "is_quote": false,
           "published_at": "2026-12-30T19:03:02+00:00"
@@ -5988,7 +5988,7 @@
           "normalized": "https://thenationalpulse.com/analysis-post/killing-communists-is-good-actually",
           "domain": "thenationalpulse.com",
           "article_headline": "Killing Communists is Good, Actually",
-          "topic": "Everything Else",
+          "topic": "U.S. News",
           "cfp_index": 39,
           "is_quote": false,
           "published_at": "2026-12-30T19:02:05+00:00"
@@ -5999,7 +5999,7 @@
           "normalized": "https://cowboystatedaily.com/2026/12/29/taylor-sheridan-says-wing-nut-stormed-his-wyoming-ranch-prompting-standoff",
           "domain": "cowboystatedaily.com",
           "article_headline": "Taylor Sheridan Says Armed \"Wingnut\" Stormed His Wyoming Ranch, Causing Standoff",
-          "topic": "Everything Else",
+          "topic": "Culture & Offbeat",
           "cfp_index": 41,
           "is_quote": false,
           "published_at": "2026-12-30T18:50:51+00:00"
@@ -6010,7 +6010,7 @@
           "normalized": "https://x.com/GuntherEagleman/status/2138111598036230546",
           "domain": "x.com",
           "article_headline": null,
-          "topic": "Politics & Government",
+          "topic": "U.S. News",
           "cfp_index": 42,
           "is_quote": false,
           "published_at": "2026-12-30T18:41:12+00:00"
@@ -6021,7 +6021,7 @@
           "normalized": "https://yellowhammernews.com/no-help-no-911-montgomery-woman-says-911-was-down-as-man-threatened-to-shoot-her-at-her-front-door",
           "domain": "yellowhammernews.com",
           "article_headline": "'No help, no 911': Montgomery woman says 911 was down as man threatened to shoot her at her front door",
-          "topic": "Everything Else",
+          "topic": "U.S. News",
           "cfp_index": 43,
           "is_quote": false,
           "published_at": "2026-12-30T18:38:31+00:00"
@@ -6032,7 +6032,7 @@
           "normalized": "https://finance.yahoo.com/technology/ai/articles/spacex-now-makes-more-ai-130757477.html",
           "domain": "yahoo.com",
           "article_headline": "SpaceX Now Makes More From AI Than From Rockets and Starlink Combined",
-          "topic": "Business, Markets & Tech",
+          "topic": "Money & Markets",
           "cfp_index": 44,
           "is_quote": false,
           "published_at": "2026-12-30T18:30:25+00:00"
@@ -6043,7 +6043,7 @@
           "normalized": "https://mediaite.com/media/tv/white-house-border-czar-says-cuban-illegal-immigrants-will-be-put-on-a-plane-to-africa-if-cuba-refuses-to-take-them",
           "domain": "mediaite.com",
           "article_headline": "White House Border Czar Says Cuban Illegal Immigrants Will Be Put ‘On a Plane to Africa’ If Cuba Refuses to Take Them",
-          "topic": "Politics & Government",
+          "topic": "U.S. News",
           "cfp_index": 45,
           "is_quote": false,
           "published_at": "2026-12-30T18:29:14+00:00"
@@ -6054,7 +6054,7 @@
           "normalized": "https://lite.cnn.com/2026/12/30/politics/us-intel-cuban-govt-remains-deeply-entrenched",
           "domain": "cnn.com",
           "article_headline": "US intel assesses Cuban regime remains deeply entrenched despite a year of Trump pressure | CNN Politics",
-          "topic": "World",
+          "topic": "World News",
           "cfp_index": 46,
           "is_quote": false,
           "published_at": "2026-12-30T18:27:20+00:00"
@@ -6065,7 +6065,7 @@
           "normalized": "https://intellinews.com/interview-neither-russia-nor-ukraine-can-win-albanian-prime-minister-edi-rama",
           "domain": "intellinews.com",
           "article_headline": "INTERVIEW: “Neither Russia nor Ukraine can win” - Albanian Prime Minister Edi Rama - IntelliNews",
-          "topic": "World",
+          "topic": "World News",
           "cfp_index": 47,
           "is_quote": false,
           "published_at": "2026-12-30T18:25:48+00:00"
@@ -6076,7 +6076,7 @@
           "normalized": "https://youtube.com/watch?v=5g39kIBLCOw",
           "domain": "youtube.com",
           "article_headline": null,
-          "topic": "Everything Else",
+          "topic": "U.S. News",
           "cfp_index": 48,
           "is_quote": false,
           "published_at": "2026-12-30T18:24:38+00:00"
@@ -6087,7 +6087,7 @@
           "normalized": "https://the-independent.com/tech/banks-cyberattacks-hackers-defences-manual-checks-b3110221.html",
           "domain": "the-independent.com",
           "article_headline": "Banks around the globe tighten cyber defenses after ‘unprecedented’ attacks",
-          "topic": "Business, Markets & Tech",
+          "topic": "Tech & Science",
           "cfp_index": 49,
           "is_quote": false,
           "published_at": "2026-12-30T18:00:48+00:00"
@@ -6098,7 +6098,7 @@
           "normalized": "https://dailymail.com/sciencetech/article-16401877/airspace-warnings-florida-drones-military-cuba.html",
           "domain": "dailymail.com",
           "article_headline": "FAA issues Florida airspace warnings over drones and military hazards",
-          "topic": "World",
+          "topic": "U.S. News",
           "cfp_index": 50,
           "is_quote": false,
           "published_at": "2026-12-30T17:52:02+00:00"
@@ -6109,7 +6109,7 @@
           "normalized": "https://mediaite.com/media/tv/i-had-my-ringer-off-democratic-senator-reveals-he-missed-rubios-2-am-call-ahead-of-u-s-strikes-on-cuba",
           "domain": "mediaite.com",
           "article_headline": "‘I Had My Ringer Off’: Democratic Senator Reveals He Missed Rubio’s 2 AM Call Ahead of U.S. Strikes on Cuba",
-          "topic": "Politics & Government",
+          "topic": "U.S. News",
           "cfp_index": 51,
           "is_quote": false,
           "published_at": "2026-12-30T17:41:53+00:00"
@@ -6120,7 +6120,7 @@
           "normalized": "https://lite.cnn.com/2026/12/30/travel/tsa-top-finds-2026",
           "domain": "cnn.com",
           "article_headline": "TSA’s top illicit luggage finds in 2026",
-          "topic": "Everything Else",
+          "topic": "Culture & Offbeat",
           "cfp_index": 52,
           "is_quote": false,
           "published_at": "2026-12-30T17:37:35+00:00"
@@ -6131,7 +6131,7 @@
           "normalized": "https://cbsnews.com/news/netanyahu-israel-prime-minister-residence-eisenkot",
           "domain": "cbsnews.com",
           "article_headline": "Netanyahu refusing to leave Israeli prime minister's residence, citing security at private home",
-          "topic": "World",
+          "topic": "World News",
           "cfp_index": 53,
           "is_quote": false,
           "published_at": "2026-12-30T17:32:15+00:00"
@@ -6142,7 +6142,7 @@
           "normalized": "https://lite.cnn.com/2026/12/30/americas/americans-stranded-in-cuba-latam-hk-intl",
           "domain": "cnn.com",
           "article_headline": "‘It’s been a whirlwind’: Thousands of Americans feared stranded in Cuba after US strikes",
-          "topic": "World",
+          "topic": "World News",
           "cfp_index": 54,
           "is_quote": false,
           "published_at": "2026-12-30T17:21:57+00:00"
@@ -6153,7 +6153,7 @@
           "normalized": "https://mediaite.com/media/tv/you-guys-like-cuba-sparks-fly-as-republican-cnn-panelist-clashes-with-democratic-strategist-over-trump-admin-strikes",
           "domain": "mediaite.com",
           "article_headline": "‘You Guys Like Cuba!’ Sparks Fly as Republican CNN Panelist Clashes With Democratic Strategist Over Trump Admin Strikes",
-          "topic": "Politics & Government",
+          "topic": "U.S. News",
           "cfp_index": 56,
           "is_quote": false,
           "published_at": "2026-12-30T17:04:00+00:00"
@@ -6164,7 +6164,7 @@
           "normalized": "https://mediaite.com/online/why-liberals-revolt-after-chuck-schumer-hands-fetterman-key-foreign-policy-post",
           "domain": "mediaite.com",
           "article_headline": "‘Why?’ Liberals Revolt After Chuck Schumer Hands Fetterman Key Foreign Policy Post",
-          "topic": "World",
+          "topic": "U.S. News",
           "cfp_index": 57,
           "is_quote": false,
           "published_at": "2026-12-30T17:01:11+00:00"
@@ -6175,7 +6175,7 @@
           "normalized": "https://abcnews.com/Politics/rep-ro-khanna-court-black-voters-south-carolina/story?id=139245806",
           "domain": "abcnews.com",
           "article_headline": "Ro Khanna to hold prayer breakfast in South Carolina as 2028 speculation grows",
-          "topic": "Politics & Government",
+          "topic": "U.S. News",
           "cfp_index": 58,
           "is_quote": false,
           "published_at": "2026-12-30T16:45:22+00:00"
@@ -6186,7 +6186,7 @@
           "normalized": "https://x.com/SecScottBessent/status/2138027853467820162",
           "domain": "x.com",
           "article_headline": null,
-          "topic": "Everything Else",
+          "topic": "World News",
           "cfp_index": 59,
           "is_quote": false,
           "published_at": "2026-12-30T16:42:12+00:00"
@@ -6197,7 +6197,7 @@
           "normalized": "https://firerescue1.com/wildfire-and-wildland-urban-interface/evacuation-orders-lifted-as-hawaii-brush-fire-is-more-than-50-contained",
           "domain": "firerescue1.com",
           "article_headline": "Evacuation orders lifted as Hawaii brush fire is more than 50% contained",
-          "topic": "Everything Else",
+          "topic": "U.S. News",
           "cfp_index": 61,
           "is_quote": false,
           "published_at": "2026-12-30T16:40:20+00:00"
@@ -6208,7 +6208,7 @@
           "normalized": "https://floridapolitics.com/archives/839374-chris-hudson-to-advise-florida-gop-after-managing-byron-donalds-winning-campaign",
           "domain": "floridapolitics.com",
           "article_headline": null,
-          "topic": "Politics & Government",
+          "topic": "U.S. News",
           "cfp_index": 62,
           "is_quote": false,
           "published_at": "2026-12-30T16:35:37+00:00"
@@ -6219,7 +6219,7 @@
           "normalized": "https://nbcnews.com/tech/tech-news/snap-pay-500-million-overhaul-platform-us-teen-safety-harm-settlement-rcna617060",
           "domain": "nbcnews.com",
           "article_headline": "Snap to pay up to $500 million, overhaul platform in U.S. teen safety harm settlement",
-          "topic": "Business, Markets & Tech",
+          "topic": "U.S. News",
           "cfp_index": 63,
           "is_quote": false,
           "published_at": "2026-12-30T16:33:54+00:00"
@@ -6230,7 +6230,7 @@
           "normalized": "https://lite.cnn.com/2026/12/30/business/meta-ai-chief-alexandr-wang-apology-hnk",
           "domain": "cnn.com",
           "article_headline": "Meta AI chief apologizes after using a slur to describe ‘stupid’ humans | CNN Business",
-          "topic": "Business, Markets & Tech",
+          "topic": "Tech & Science",
           "cfp_index": 64,
           "is_quote": false,
           "published_at": "2026-12-30T16:33:43+00:00"
@@ -6241,7 +6241,7 @@
           "normalized": "https://breitbart.com/politics/2026/12/29/democrat-led-congress-plots-transforming-u-s-into-abortion-mecca",
           "domain": "breitbart.com",
           "article_headline": "Democrat-Led Congress Plots Transforming U.S. into Abortion Mecca",
-          "topic": "Politics & Government",
+          "topic": "U.S. News",
           "cfp_index": 65,
           "is_quote": false,
           "published_at": "2026-12-30T16:28:57+00:00"
@@ -6252,7 +6252,7 @@
           "normalized": "https://thenextweb.com/news/oracle-broadcom-loan-openai-jalapeno-chips",
           "domain": "thenextweb.com",
           "article_headline": "Broadcom to lend Oracle up to $15.7B to buy OpenAI’s Jalapeño chips",
-          "topic": "Business, Markets & Tech",
+          "topic": "Money & Markets",
           "cfp_index": 66,
           "is_quote": false,
           "published_at": "2026-12-30T16:20:46+00:00"
@@ -6263,7 +6263,7 @@
           "normalized": "https://cnevpost.com/2026/12/26/byd-opens-3000th-highway-flash-charging-station-china",
           "domain": "cnevpost.com",
           "article_headline": "BYD opens 3,000th highway flash-charging station in China, plans 3,000 more in 2027",
-          "topic": "World",
+          "topic": "World News",
           "cfp_index": 67,
           "is_quote": false,
           "published_at": "2026-12-30T16:11:20+00:00"
@@ -6274,7 +6274,7 @@
           "normalized": "https://prnewswire.com/news-releases/ibm-to-collaborate-with-state-of-california-to-advance-its-quantum-ecosystem-302976134.html",
           "domain": "prnewswire.com",
           "article_headline": "IBM to Collaborate with State of California to Advance Its Quantum Ecosystem",
-          "topic": "Everything Else",
+          "topic": "Tech & Science",
           "cfp_index": 69,
           "is_quote": false,
           "published_at": "2026-12-30T16:04:17+00:00"
@@ -6285,7 +6285,7 @@
           "normalized": "https://archive.ph/FLzAY",
           "domain": "archive.ph",
           "article_headline": "archive.ph",
-          "topic": "Business, Markets & Tech",
+          "topic": "Tech & Science",
           "cfp_index": 70,
           "is_quote": false,
           "published_at": "2026-12-30T15:56:25+00:00"
@@ -6296,7 +6296,7 @@
           "normalized": "https://cryptobriefing.com/spacex-claude-train-grok-new-york-times",
           "domain": "cryptobriefing.com",
           "article_headline": "Musk's SpaceX caught using Claude to train Grok chatbot: Report",
-          "topic": "Business, Markets & Tech",
+          "topic": "Tech & Science",
           "cfp_index": 71,
           "is_quote": false,
           "published_at": "2026-12-30T15:53:00+00:00"
@@ -6307,7 +6307,7 @@
           "normalized": "https://x.com/wallstengine/status/2138298538182459848",
           "domain": "x.com",
           "article_headline": null,
-          "topic": "Business, Markets & Tech",
+          "topic": "Tech & Science",
           "cfp_index": 72,
           "is_quote": false,
           "published_at": "2026-12-30T15:52:11+00:00"
@@ -6318,7 +6318,7 @@
           "normalized": "https://thenextweb.com/news/anonymous-langlands-proof-github-18-million-lines-lean",
           "domain": "thenextweb.com",
           "article_headline": "Anonymous Langlands proof claim on GitHub runs to 18 million lines",
-          "topic": "Business, Markets & Tech",
+          "topic": "Tech & Science",
           "cfp_index": 73,
           "is_quote": false,
           "published_at": "2026-12-30T15:44:08+00:00"
@@ -6329,7 +6329,7 @@
           "normalized": "https://scientificamerican.com/article/was-maths-grand-unified-theory-just-solved-by-ai",
           "domain": "scientificamerican.com",
           "article_headline": "Math’s ‘grand unified theory’ may be partly solved thanks to AI",
-          "topic": "Everything Else",
+          "topic": "Tech & Science",
           "cfp_index": 74,
           "is_quote": false,
           "published_at": "2026-12-30T15:43:27+00:00"
@@ -6340,7 +6340,7 @@
           "normalized": "https://x.com/i/broadcasts/2jPyeKKqLYnZzV",
           "domain": "x.com",
           "article_headline": null,
-          "topic": "Politics & Government",
+          "topic": "U.S. News",
           "cfp_index": 75,
           "is_quote": false,
           "published_at": "2026-12-30T15:41:19+00:00"
@@ -6351,7 +6351,7 @@
           "normalized": "https://thenextweb.com/news/google-ai-chips-tpu-match-nvidia-volume-2027",
           "domain": "thenextweb.com",
           "article_headline": "Google expects to make as many AI chips as Nvidia in 2027",
-          "topic": "Business, Markets & Tech",
+          "topic": "Tech & Science",
           "cfp_index": 76,
           "is_quote": false,
           "published_at": "2026-12-30T15:35:49+00:00"
@@ -6362,7 +6362,7 @@
           "normalized": "https://ca.finance.yahoo.com/news/social-media-ban-children-under-050131249.html",
           "domain": "yahoo.com",
           "article_headline": "Social media ban for children under 15 goes into effect in Greece on New Year's Day",
-          "topic": "World",
+          "topic": "World News",
           "cfp_index": 77,
           "is_quote": false,
           "published_at": "2026-12-30T15:25:45+00:00"
@@ -6373,7 +6373,7 @@
           "normalized": "https://time.com/article/2026/12/30/paid-access-to-trump-s-truth-social-posts-likely-violates-constitution-rules-judge",
           "domain": "time.com",
           "article_headline": "Trump ‘Likely’ Violated Constitution by Charging Users for Early Access to Truth Social Posts, Rules Judge",
-          "topic": "Politics & Government",
+          "topic": "U.S. News",
           "cfp_index": 79,
           "is_quote": false,
           "published_at": "2026-12-30T11:22:07+00:00"
@@ -6384,7 +6384,7 @@
           "normalized": "https://nbcnews.com/news/us-news/2-taiwanese-military-jets-catch-fire-ground-tucson-international-rcna617048",
           "domain": "nbcnews.com",
           "article_headline": "2 Taiwanese military jets catch fire after ground collision at Tucson International Airport",
-          "topic": "World",
+          "topic": "U.S. News",
           "cfp_index": 85,
           "is_quote": false,
           "published_at": "2026-12-30T08:35:17+00:00"
@@ -6395,7 +6395,7 @@
           "normalized": "https://abcnews.com/US/lindsay-clancy-back-court-ahead-march-retrial/story?id=139250665",
           "domain": "abcnews.com",
           "article_headline": "Judge deals setbacks for Lindsay Clancy prosecutors, will not sequester new jury",
-          "topic": "Crime & Courts",
+          "topic": "U.S. News",
           "cfp_index": 86,
           "is_quote": false,
           "published_at": "2026-12-30T07:16:29+00:00"
@@ -6406,7 +6406,7 @@
           "normalized": "https://x.com/i/broadcasts/2AMNrXPBbkAWqO",
           "domain": "x.com",
           "article_headline": null,
-          "topic": "Crime & Courts",
+          "topic": "U.S. News",
           "cfp_index": 87,
           "is_quote": false,
           "published_at": "2026-12-30T07:07:35+00:00"
@@ -6417,7 +6417,7 @@
           "normalized": "https://cnbc.com/2026/12/30/us-cuba-attack-trump-un.html",
           "domain": "cnbc.com",
           "article_headline": "Trump says patience with 'Cuban dictatorship is not unlimited' as UN chief condemns American strikes",
-          "topic": "World",
+          "topic": "U.S. News",
           "cfp_index": 88,
           "is_quote": false,
           "published_at": "2026-12-30T05:44:19+00:00"
@@ -6428,7 +6428,7 @@
           "normalized": "https://cnbc.com/2026/12/30/anthropic-claude-privacy-backlash.html",
           "domain": "cnbc.com",
           "article_headline": "Claude Desktop privacy backlash tests Anthropic’s safety pitch",
-          "topic": "Business, Markets & Tech",
+          "topic": "Tech & Science",
           "cfp_index": 90,
           "is_quote": false,
           "published_at": "2026-12-30T05:24:41+00:00"
@@ -6439,7 +6439,7 @@
           "normalized": "https://alphanews.org/nearly-108-million-in-taxpayer-funds-paid-to-minnesota-autism-providers-denied-licenses-this-month",
           "domain": "alphanews.org",
           "article_headline": "EXCLUSIVE: Nearly $108 million in taxpayer funds paid to Minnesota autism providers denied licenses this month | AlphaNews.org",
-          "topic": "Politics & Government",
+          "topic": "U.S. News",
           "cfp_index": 91,
           "is_quote": false,
           "published_at": "2026-12-30T03:57:26+00:00"
@@ -6450,7 +6450,7 @@
           "normalized": "https://gizmodo.com/did-ai-just-help-find-a-chinese-nuclear-bomb-test-in-apollo-8-photos-from-1968-2000856729",
           "domain": "gizmodo.com",
           "article_headline": null,
-          "topic": "Business, Markets & Tech",
+          "topic": "Tech & Science",
           "cfp_index": 94,
           "is_quote": false,
           "published_at": "2026-12-30T03:14:32+00:00"
@@ -6463,7 +6463,7 @@
           "normalized": "https://cnbc.com/quotes/DJT",
           "domain": "cnbc.com",
           "article_headline": null,
-          "topic": "Politics & Government",
+          "topic": "Money & Markets",
           "cfp_index": 40,
           "is_quote": true,
           "published_at": "2026-12-30T19:01:33+00:00"
@@ -6474,7 +6474,7 @@
           "normalized": "https://cnbc.com/quotes/BTC.CM%3D",
           "domain": "cnbc.com",
           "article_headline": null,
-          "topic": "Business, Markets & Tech",
+          "topic": "Money & Markets",
           "cfp_index": 81,
           "is_quote": true,
           "published_at": "2026-12-30T09:42:04+00:00"
