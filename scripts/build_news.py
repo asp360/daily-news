@@ -8,12 +8,14 @@ from __future__ import annotations
 
 import argparse
 import concurrent.futures
+import gzip
 import hashlib
 import html as htmlmod
 import json
 import os
 import re
 import ssl
+import subprocess
 import sys
 import time
 import urllib.error
@@ -55,6 +57,7 @@ STATE_PATH = ROOT / "data" / "state.json"
 FIRST_RUN_HOURS = 24
 SEEN_KEEP_DAYS = 60
 EDITION_KEEP_DAYS = 30
+MIN_STORY_LINKS = 100
 NY = ZoneInfo("America/New_York")
 USER_AGENT = (
     "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) "
@@ -511,34 +514,164 @@ def classify_topic(story: Story) -> str:
     return CATEGORY_MAP["Other"]
 
 
-def http_get(url: str, timeout: float, max_bytes: int = 400_000) -> tuple[bytes, str]:
-    req = urllib.request.Request(
-        url,
-        headers={
-            "User-Agent": USER_AGENT,
-            "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
-            "Accept-Language": "en-US,en;q=0.9",
-            "Cache-Control": "no-cache",
-        },
-        method="GET",
-    )
+BROWSER_HEADERS = {
+    "User-Agent": USER_AGENT,
+    "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+    "Accept-Language": "en-US,en;q=0.9",
+    "Accept-Encoding": "gzip, deflate",
+    "Cache-Control": "no-cache",
+    "Pragma": "no-cache",
+    "Upgrade-Insecure-Requests": "1",
+    "Referer": "https://citizenfreepress.com/",
+}
+
+
+def _decode_body(data: bytes, encoding: str | None) -> bytes:
+    enc = (encoding or "").lower()
+    if enc == "gzip" or data[:2] == b"\x1f\x8b":
+        try:
+            return gzip.decompress(data)
+        except Exception:
+            return data
+    return data
+
+
+def http_get_full(url: str, timeout: float, max_bytes: int = 400_000) -> tuple[int, bytes, str]:
+    req = urllib.request.Request(url, headers=BROWSER_HEADERS, method="GET")
     ctx = ssl.create_default_context()
     with urllib.request.urlopen(req, timeout=timeout, context=ctx) as resp:
+        status = getattr(resp, "status", 200) or 200
         final_url = resp.geturl()
-        chunks: list[bytes] = []
-        total = 0
-        while total < max_bytes:
-            block = resp.read(min(65536, max_bytes - total))
-            if not block:
-                break
-            chunks.append(block)
-            total += len(block)
-        return b"".join(chunks), final_url
+        raw = resp.read(max_bytes + 1)
+        data = _decode_body(raw[:max_bytes], resp.headers.get("Content-Encoding"))
+        return status, data, final_url
+
+
+def http_get(url: str, timeout: float, max_bytes: int = 400_000) -> tuple[bytes, str]:
+    _status, data, final_url = http_get_full(url, timeout=timeout, max_bytes=max_bytes)
+    return data, final_url
+
+
+def curl_get(url: str, timeout: float, max_bytes: int = 2_000_000) -> tuple[int, bytes]:
+    cmd = [
+        "curl",
+        "-sL",
+        "--compressed",
+        "--max-time",
+        str(int(timeout)),
+        "-A",
+        USER_AGENT,
+        "-H",
+        "Accept: text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+        "-H",
+        "Accept-Language: en-US,en;q=0.9",
+        "-w",
+        "\n%{http_code}",
+        url,
+    ]
+    proc = subprocess.run(cmd, capture_output=True, check=False)
+    if proc.returncode != 0:
+        raise RuntimeError(f"curl exit {proc.returncode}")
+    body, _, code = proc.stdout.rpartition(b"\n")
+    try:
+        status = int(code.decode().strip() or "0")
+    except ValueError:
+        status = 0
+    return status, body[:max_bytes]
+
+
+def looks_like_challenge(text: str) -> bool:
+    low = text.lower()
+    markers = (
+        "just a moment",
+        "cf-browser-verification",
+        "challenge-platform",
+        "attention required",
+        "enable javascript and cookies",
+        "checking your browser",
+    )
+    return any(m in low for m in markers)
+
+
+def log_fetch_problem(label: str, status: int | None, body: str) -> None:
+    snippet = re.sub(r"\s+", " ", body[:240]).strip()
+    print(f"{label}: status={status} bytes={len(body)} snippet={snippet!r}")
+
+
+def fetch_text_with_retries(url: str, timeout: float, max_bytes: int, label: str) -> str:
+    last_text = ""
+    last_status: int | None = None
+    for attempt in range(1, 4):
+        try:
+            status, data, _final = http_get_full(url, timeout=timeout, max_bytes=max_bytes)
+            text = data.decode("utf-8", errors="replace")
+            last_text, last_status = text, status
+            print(f"{label} urllib attempt {attempt}: status={status} bytes={len(text)}")
+            if status == 200 and text and not looks_like_challenge(text):
+                return text
+            log_fetch_problem(f"{label} urllib attempt {attempt} unusable", status, text)
+        except Exception as exc:  # noqa: BLE001
+            print(f"{label} urllib attempt {attempt} failed: {type(exc).__name__}: {exc}")
+        time.sleep(min(2 ** attempt, 8))
+    try:
+        status, data = curl_get(url, timeout=timeout, max_bytes=max_bytes)
+        text = data.decode("utf-8", errors="replace")
+        print(f"{label} curl fallback: status={status} bytes={len(text)}")
+        if status == 200 and text and not looks_like_challenge(text):
+            return text
+        log_fetch_problem(f"{label} curl unusable", status, text)
+        last_text, last_status = text, status
+    except Exception as exc:  # noqa: BLE001
+        print(f"{label} curl fallback failed: {type(exc).__name__}: {exc}")
+    if last_text:
+        log_fetch_problem(f"{label} giving up", last_status, last_text)
+    return last_text
 
 
 def fetch_cfp_homepage(timeout: float = 30.0) -> str:
-    data, _ = http_get(CFP_URL, timeout=timeout, max_bytes=2_000_000)
-    return data.decode("utf-8", errors="replace")
+    return fetch_text_with_retries(CFP_URL, timeout=timeout, max_bytes=2_000_000, label="homepage")
+
+
+def extract_external_from_post(html: str) -> str | None:
+    hrefs = re.findall(r'href=["\'](https?://[^"\']+)', html, flags=re.I)
+    for href in hrefs:
+        host = host_of(href)
+        if host and "citizenfreepress.com" not in host:
+            return href
+    return None
+
+
+def homepage_from_rss_posts(timeout: float = 20.0, limit: int = 180) -> str:
+    """Rebuild a homepage-like stack from RSS items and each post's outbound link."""
+    feed = fetch_text_with_retries(CFP_FEED, timeout=timeout, max_bytes=3_000_000, label="rss-fallback")
+    try:
+        root = ET.fromstring(feed.encode("utf-8"))
+    except Exception as exc:  # noqa: BLE001
+        log_fetch_problem("rss-fallback parse failed", None, feed)
+        print(f"rss-fallback parse error: {type(exc).__name__}")
+        return ""
+    items = root.findall("./channel/item")[:limit]
+    rows: list[str] = []
+    for item in items:
+        title = normalize_title(item.findtext("title") or "")
+        link = (item.findtext("link") or "").strip()
+        if not title or not link:
+            continue
+        try:
+            post_html = fetch_text_with_retries(link, timeout=min(timeout, 12.0), max_bytes=200_000, label="cfp-post")
+        except Exception:
+            continue
+        external = extract_external_from_post(post_html)
+        if not external:
+            continue
+        rows.append(
+            f'<li><a href="{htmlmod.escape(external, quote=True)}" class="headline-link">'
+            f"{htmlmod.escape(title)}</a></li>"
+        )
+    if not rows:
+        return ""
+    print(f"RSS fallback rebuilt {len(rows)} story links")
+    return '<ul class="wpd-top-links">' + "".join(rows) + "</ul>"
 
 
 def extract_stories(homepage_html: str) -> list[Story]:
@@ -693,8 +826,8 @@ def fetch_cfp_timestamps(timeout: float = 30.0) -> dict[str, datetime]:
     """Map normalized CFP headline -> publish time from RSS, then WP REST."""
     stamps: dict[str, datetime] = {}
     try:
-        data, _ = http_get(CFP_FEED, timeout=timeout, max_bytes=3_000_000)
-        root = ET.fromstring(data)
+        feed = fetch_text_with_retries(CFP_FEED, timeout=timeout, max_bytes=3_000_000, label="rss")
+        root = ET.fromstring(feed.encode("utf-8"))
         for item in root.findall("./channel/item"):
             title = normalize_title(item.findtext("title") or "")
             pub = item.findtext("pubDate")
@@ -704,6 +837,7 @@ def fetch_cfp_timestamps(timeout: float = 30.0) -> dict[str, datetime]:
         if stamps:
             print(f"RSS timestamps: {len(stamps)}")
             return stamps
+        log_fetch_problem("RSS parsed but had no timestamps", None, feed)
     except Exception as exc:  # noqa: BLE001
         print(f"RSS timestamp fetch failed: {type(exc).__name__}")
 
@@ -778,13 +912,36 @@ def save_state(state: dict, path: Path = STATE_PATH) -> None:
     path.write_text(json.dumps(state, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 
 
+def seen_last_seen(value) -> str | None:
+    if isinstance(value, dict):
+        return value.get("last_seen") or value.get("published_at") or value.get("first_seen")
+    if isinstance(value, str):
+        return value
+    return None
+
+
+def migrate_seen_entry(value, now_iso: str) -> dict:
+    if isinstance(value, dict):
+        last_seen = value.get("last_seen") or value.get("published_at") or value.get("first_seen") or now_iso
+        return {
+            "last_seen": last_seen,
+            "published_at": value.get("published_at"),
+            "first_seen": value.get("first_seen") or last_seen,
+        }
+    stamp = value if isinstance(value, str) and value else now_iso
+    return {"last_seen": stamp, "published_at": stamp, "first_seen": stamp}
+
+
 def prune_state(state: dict, now: datetime) -> None:
     cutoff_seen = (now - timedelta(days=SEEN_KEEP_DAYS)).astimezone(timezone.utc)
+    now_iso = now.astimezone(timezone.utc).isoformat()
     kept_seen = {}
-    for url, first_seen in (state.get("seen") or {}).items():
-        when = parse_when(first_seen)
+    for url, raw in (state.get("seen") or {}).items():
+        entry = migrate_seen_entry(raw, now_iso)
+        when = parse_when(entry.get("last_seen"))
+        # Keep links still being observed; drop only those absent for 60 days.
         if when is None or when >= cutoff_seen:
-            kept_seen[url] = first_seen
+            kept_seen[url] = entry
     state["seen"] = kept_seen
 
     cutoff_ed = (now.astimezone(NY) - timedelta(days=EDITION_KEEP_DAYS)).strftime("%Y-%m-%d")
@@ -830,7 +987,14 @@ def select_new_stories(
     """Return today's new stories and a short reason string."""
     seen = state.get("seen") or {}
     editions = state.get("editions") or []
-    if not editions:
+    nonempty_editions = [
+        ed
+        for ed in editions
+        if (ed.get("stories") or ed.get("quotes"))
+    ]
+    # Empty seen-store or editions with 0 stories are treated as a first run
+    # so a failed scrape cannot flood the next edition with the backlog.
+    if not nonempty_editions or not seen:
         if stamps_available:
             cutoff = now.astimezone(timezone.utc) - timedelta(hours=FIRST_RUN_HOURS)
             picked = []
@@ -845,6 +1009,10 @@ def select_new_stories(
 
     picked = [s for s in stories if s.normalized not in seen]
     return picked, "later run: homepage links not seen before"
+
+
+class ScrapeError(RuntimeError):
+    pass
 
 
 CSS = r"""
@@ -1226,25 +1394,49 @@ def build_site(
     workers: int = 8,
     state_path: Path = STATE_PATH,
     replace_today: bool = True,
+    now: datetime | None = None,
+    min_story_links: int = MIN_STORY_LINKS,
+    allow_rss_fallback: bool = True,
 ) -> dict:
-    now = datetime.now(NY)
-    page_date = now.strftime("%Y-%m-%d")
-    print(f"Building for {page_date} ({format_et_time(now)})")
+    now = now or datetime.now(NY)
+    if now.tzinfo is None:
+        now = now.replace(tzinfo=NY)
+    page_date = now.astimezone(NY).strftime("%Y-%m-%d")
+    print(f"Building for {page_date} ({format_et_time(now.astimezone(NY))})")
 
     state = load_state(state_path)
-    prune_state(state, now)
+    previous_state = json.loads(json.dumps(state))
 
     if homepage_html is None:
         print(f"Fetching {CFP_URL}")
         homepage_html = fetch_cfp_homepage()
     print(f"Homepage bytes: {len(homepage_html)}")
 
+    extracted = extract_stories(homepage_html)
+    print(f"Extracted story links: {len(extracted)}")
+    if len(extracted) < min_story_links and homepage_html is not None:
+        log_fetch_problem("homepage extraction below threshold", None, homepage_html)
+        if allow_rss_fallback:
+            print("Trying RSS/post fallback to recover story links")
+            fallback_html = homepage_from_rss_posts()
+            fallback_stories = extract_stories(fallback_html) if fallback_html else []
+            print(f"RSS fallback extracted story links: {len(fallback_stories)}")
+            if len(fallback_stories) > len(extracted):
+                homepage_html = fallback_html
+                extracted = fallback_stories
+
+    if len(extracted) < min_story_links:
+        log_fetch_problem("sanity guard: too few story links", None, homepage_html or "")
+        # Keep previously published state untouched.
+        save_state(previous_state, state_path)
+        raise ScrapeError(
+            f"Extraction yielded {len(extracted)} story links; "
+            f"need at least {min_story_links}. State and editions were left unchanged."
+        )
+
     if stamps is None:
         stamps = fetch_cfp_timestamps()
     stamps_available = bool(stamps)
-
-    extracted = extract_stories(homepage_html)
-    print(f"Extracted story links: {len(extracted)}")
     attach_timestamps(extracted, stamps)
 
     sports_dropped = [s for s in extracted if is_sports(s.cfp_headline, s.url)]
@@ -1295,11 +1487,17 @@ def build_site(
         state["last_published_date"] = page_date
         state["last_published_at"] = now.isoformat()
 
-    # Seed / update seen-store with every current homepage URL so old backlog
-    # cannot flood a later edition.
+    # Refresh last_seen for every homepage URL so old links still on the
+    # stack are not pruned and later treated as new.
     seen_at = now.astimezone(timezone.utc).isoformat()
     for story in deduped:
-        state["seen"].setdefault(story.normalized, story.published_at or seen_at)
+        entry = migrate_seen_entry(state["seen"].get(story.normalized), seen_at)
+        entry["last_seen"] = seen_at
+        if story.published_at:
+            entry["published_at"] = story.published_at
+        if not entry.get("first_seen"):
+            entry["first_seen"] = seen_at
+        state["seen"][story.normalized] = entry
 
     prune_state(state, now)
     save_state(state, state_path)
@@ -1359,15 +1557,19 @@ def main(argv: list[str] | None = None) -> int:
     homepage = None
     if args.homepage_file:
         homepage = Path(args.homepage_file).read_text(encoding="utf-8", errors="replace")
-    build_site(
-        Path(args.out),
-        homepage_html=homepage,
-        skip_fetch=args.skip_fetch,
-        fetch_timeout=args.timeout,
-        workers=args.workers,
-        state_path=Path(args.state),
-        replace_today=not args.no_replace_today,
-    )
+    try:
+        build_site(
+            Path(args.out),
+            homepage_html=homepage,
+            skip_fetch=args.skip_fetch,
+            fetch_timeout=args.timeout,
+            workers=args.workers,
+            state_path=Path(args.state),
+            replace_today=not args.no_replace_today,
+        )
+    except ScrapeError as exc:
+        print(f"ERROR: {exc}")
+        return 1
     return 0
 
 

@@ -14,8 +14,9 @@ Each run:
 2. Extracts story links from the main headline stack (`ul.wpd-top-links`). Nav, column widgets, privacy/footer links, fund-drive and ad-blocker reminders, and other CFP boilerplate are skipped.
 3. Removes sports stories using domain, URL path, and headline keywords.
 4. Deduplicates by normalized URL and keeps the more descriptive CFP headline.
-5. **First run:** keeps stories whose CFP publish time is within the last 24 hours, so the backlog of older homepage links is not dumped into the first edition.
-6. **Later runs:** keeps homepage links that are not already in `data/state.json`’s seen-store. After every run, every current homepage URL is recorded as seen. Seen entries older than 60 days are pruned.
+5. **First run:** keeps stories whose CFP publish time is within the last 24 hours, so the backlog of older homepage links is not dumped into the first edition. An empty seen-store, or editions with 0 stories, is also treated as a first run.
+6. **Later runs:** keeps homepage links that are not already in `data/state.json`’s seen-store. After every successful run, every current homepage URL gets a fresh `last_seen` time. Links are pruned only after they have been absent from the homepage for 60 days.
+6a. If the homepage fetch returns a challenge page or fewer than 100 story links, the builder retries, then tries RSS/post fallback. If extraction is still too small, it leaves `data/state.json` and the previous edition unchanged and exits with an error.
 7. Fetches each kept article’s headline (`og:title`, Twitter title, `<title>`, then first `<h1>`), with a short timeout and graceful fallback.
 8. Groups each day’s stories into five categories: Politics & Government; World; Business, Markets & Tech; Crime & Courts; Everything Else. Live-quote tickers sit in a compact Markets line under Business, Markets & Tech.
 9. Writes one `index.html` with a collapsible section per day (newest first, today expanded). The last 30 days of editions stay in `data/state.json` and on the page.

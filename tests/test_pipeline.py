@@ -3,7 +3,9 @@
 
 from __future__ import annotations
 
+import json
 import sys
+import tempfile
 import unittest
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -13,7 +15,9 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
 
 from build_news import (  # noqa: E402
+    ScrapeError,
     Story,
+    build_site,
     classify_topic,
     dedupe_stories,
     extract_stories,
@@ -137,10 +141,115 @@ class PipelineTests(unittest.TestCase):
         now = datetime(2026, 12, 31, 12, 0, tzinfo=timezone.utc)
         old = Story("Old", "https://example.com/a", "https://example.com/a", "example.com")
         new = Story("New", "https://example.com/c", "https://example.com/c", "example.com")
-        state = {"seen": {"https://example.com/a": now.isoformat()}, "editions": [{"date": "2026-12-30"}]}
+        state = {
+            "seen": {"https://example.com/a": now.isoformat()},
+            "editions": [{"date": "2026-12-30", "stories": [{"normalized": "https://example.com/a"}], "quotes": []}],
+        }
         picked, reason = select_new_stories([old, new], state, now, True)
         self.assertEqual([s.normalized for s in picked], ["https://example.com/c"])
         self.assertIn("later run", reason)
+
+    def test_empty_seen_state_uses_first_run_path(self):
+        now = datetime(2026, 12, 31, 12, 0, tzinfo=timezone.utc)
+        recent = Story("New", "https://example.com/a", "https://example.com/a", "example.com")
+        recent.published_at = (now - timedelta(hours=3)).isoformat()
+        old = Story("Old", "https://example.com/b", "https://example.com/b", "example.com")
+        old.published_at = (now - timedelta(days=10)).isoformat()
+        state = {
+            "seen": {},
+            "editions": [{"date": "2026-12-30", "stories": [], "quotes": []}],
+        }
+        picked, reason = select_new_stories([recent, old], state, now, True)
+        self.assertEqual([s.normalized for s in picked], ["https://example.com/a"])
+        self.assertIn("first run", reason)
+
+
+def _homepage_with_links(count: int, prefix: str = "story") -> str:
+    items = []
+    for i in range(count):
+        items.append(
+            f'<li><a href="https://example.com/{prefix}-{i}" class="headline-link">'
+            f"Headline {prefix} {i} about politics and congress.</a></li>"
+        )
+    return '<ul class="wpd-top-links">' + "".join(items) + "</ul>"
+
+
+class BuildGuardTests(unittest.TestCase):
+    def test_near_empty_homepage_leaves_state_unchanged(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            state_path = Path(tmp) / "state.json"
+            original = {
+                "last_published_date": "2026-12-30",
+                "last_published_at": "2026-12-30T16:31:58-05:00",
+                "seen": {},
+                "editions": [
+                    {"date": "2026-12-30", "generated_at": "2026-12-30T16:31:58-05:00", "stories": [], "quotes": []}
+                ],
+            }
+            state_path.write_text(json.dumps(original), encoding="utf-8")
+            with self.assertRaises(ScrapeError):
+                build_site(
+                    Path(tmp) / "out",
+                    homepage_html="<html><body>Just a moment...</body></html>",
+                    stamps={},
+                    skip_fetch=True,
+                    state_path=state_path,
+                    allow_rss_fallback=False,
+                    now=datetime(2026, 12, 31, 10, 0, tzinfo=ZoneInfo("America/New_York")),
+                )
+            saved = json.loads(state_path.read_text(encoding="utf-8"))
+            self.assertEqual(saved, original)
+
+    def test_three_days_same_homepage_does_not_resurface_old_links(self):
+        homepage = _homepage_with_links(120)
+        stamps = {}
+        now1 = datetime(2026, 12, 31, 10, 0, tzinfo=ZoneInfo("America/New_York"))
+        # Half the links are older than 60 days but still on the homepage.
+        for i in range(120):
+            title = f"Headline story {i} about politics and congress."
+            if i < 60:
+                stamps[title] = now1 - timedelta(days=90)
+            else:
+                stamps[title] = now1 - timedelta(hours=2)
+        with tempfile.TemporaryDirectory() as tmp:
+            state_path = Path(tmp) / "state.json"
+            out = Path(tmp) / "out"
+            first = build_site(
+                out,
+                homepage_html=homepage,
+                stamps=stamps,
+                skip_fetch=True,
+                state_path=state_path,
+                allow_rss_fallback=False,
+                now=now1,
+            )
+            self.assertGreater(first["new_stories"], 0)
+            self.assertLess(first["new_stories"], 120)
+            day2 = build_site(
+                out,
+                homepage_html=homepage,
+                stamps=stamps,
+                skip_fetch=True,
+                state_path=state_path,
+                allow_rss_fallback=False,
+                now=now1 + timedelta(days=1),
+            )
+            day3 = build_site(
+                out,
+                homepage_html=homepage,
+                stamps=stamps,
+                skip_fetch=True,
+                state_path=state_path,
+                allow_rss_fallback=False,
+                now=now1 + timedelta(days=2),
+            )
+            self.assertEqual(day2["new_stories"], 0)
+            self.assertEqual(day3["new_stories"], 0)
+            state = json.loads(state_path.read_text(encoding="utf-8"))
+            self.assertGreaterEqual(len(state["seen"]), 120)
+            # Old publish times must still be present because last_seen was refreshed.
+            old_url = normalize_url("https://example.com/story-0")
+            self.assertIn(old_url, state["seen"])
 
 
 class ScheduleTests(unittest.TestCase):
